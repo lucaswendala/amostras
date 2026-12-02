@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiquetas de Amostras</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f5f2; --card:#ffffff; --ink:#1d2321; --muted:#66706c; --line:#dfe3df;
+    --accent:#1f6f5c; --accent-ink:#ffffff; --accent-soft:#e3f0ec;
+    --danger:#b3362f; --danger-soft:#fbe9e7; --warn:#8a5a00; --warn-soft:#fff3d6;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:var(--ink);color:#fff;padding:14px 16px}
+  header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+  header h1 span{opacity:.6;font-weight:400}
+  nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  nav button{background:transparent;color:#cfd6d3;border:0;padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
+  nav button.on{background:#ffffff1f;color:#fff}
+  .wrap{max-width:1180px;margin:0 auto}
+  main{padding:18px 16px 60px}
+  .tab{display:none}.tab.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 12px;font-weight:650}
+  .card h2 small{font-weight:400;color:var(--muted);margin-left:6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .grid-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end}
+  .grid-form .wide{grid-column:span 2}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+  input,select{font:inherit;color:var(--ink);padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}
+  input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  button.btn{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+  button.btn:hover{border-color:#b9c1bd}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button.primary:hover{filter:brightness(1.08)}
+  button.danger{color:var(--danger)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  table.t{border-collapse:collapse;width:100%;font-size:13.5px}
+  table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  table.t th{background:#f8f9f7;font-weight:600;color:var(--muted);font-size:12.5px;position:sticky;top:0}
+  table.t tr:last-child td{border-bottom:0}
+  table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.t tr.err td{background:var(--danger-soft)}
+  table.t td.nm{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  table.t input.qtd{width:70px;padding:4px 6px}
+  .empty{padding:22px;text-align:center;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+  .pill.err{background:var(--danger-soft);color:var(--danger)}
+  .cols{display:grid;grid-template-columns:1fr 340px;gap:16px}
+  @media (max-width:900px){.cols{grid-template-columns:1fr}}
+  /* seletor de posição na folha */
+  .sheet{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:150px;padding:8px 6px;border:1px solid var(--line);border-radius:6px;background:#fafbf9}
+  .sheet button{height:26px;border:1px solid #cdd3cf;border-radius:4px;background:#fff;font:12px system-ui;color:var(--muted);cursor:pointer}
+  .sheet button.skip{background:#eceeeb;color:#b0b6b3;text-decoration:line-through}
+  .sheet button.start{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* prévia */
+  .prev{width:100%;aspect-ratio:2/1;border:1px dashed #b9c1bd;border-radius:6px;background:#fff;display:flex;gap:10px;align-items:center;padding:10px 12px;overflow:hidden}
+  .prev .qr{flex:0 0 38%;max-width:38%}
+  .prev .qr svg{width:100%;height:auto;display:block}
+  .prev .tx{font:11px/1.35 Arial,sans-serif;min-width:0}
+  .prev .tx b.n{display:block;font-size:13px;margin-bottom:3px;white-space:normal}
+  .prev .tx .s{color:#888;font-size:9.5px;margin-top:3px}
+  .stat{font-size:26px;font-weight:650}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;max-width:min(92vw,640px);box-shadow:0 6px 24px #0003;z-index:50;white-space:pre-line}
+  .toast.err{background:var(--danger)}
+  dialog{border:0;border-radius:12px;padding:20px;max-width:min(92vw,420px)}
+  dialog::backdrop{background:#0006}
+  dialog .qrbig svg{width:100%;height:auto}
+  .note{font-size:13px;background:var(--warn-soft);color:var(--warn);padding:9px 12px;border-radius:8px}
+  code.p{font:12px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#f3f4f2;padding:6px 8px;border-radius:6px;display:block}
+  .chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13.5px}
+  /* lista de etiquetas a imprimir (sem rolagem horizontal) */
+  .plist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
+  .pitem{display:grid;grid-template-columns:minmax(0,1fr) 104px 84px auto;gap:12px;align-items:end;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .pitem:last-child{border-bottom:0}
+  .pitem.err{background:var(--danger-soft)}
+  .pinfo{min-width:0;align-self:center}
+  .pinfo b{display:block;overflow-wrap:anywhere}
+  .pinfo small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+  .pinfo .pill{margin-top:4px}
+  .pf input{width:100%;text-align:right}
+  .pitem .btn{padding:7px 10px}
+  @media (max-width:600px){.pitem{grid-template-columns:1fr 1fr auto}.pinfo{grid-column:1/-1}}
+  .grid-form>*{min-width:0}
+  input.invalido{border-color:var(--danger);background:var(--danger-soft)}
+  @media (max-width:420px){.grid-form .wide{grid-column:1/-1}}
+  /* ---------- inventário ---------- */
+  :root{--ok:#1d7a46;--ok-soft:#e5f3e9}
+  .invbar{gap:14px}
+  .invid{font-size:22px;font-weight:700;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:#eceeeb;color:var(--muted);margin-top:2px}
+  .badge.andamento{background:var(--accent-soft);color:var(--accent)}
+  .badge.pausado{background:var(--warn-soft);color:var(--warn)}
+  .badge.encerrado{background:#e8e9f3;color:#3f4a8a}
+  .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .ctl .btn{min-width:110px;padding:10px 16px;font-weight:600}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}
+  .seg button{font:inherit;border:0;background:#fff;padding:8px 14px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .tile{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+  .tile .v{font-size:clamp(17px,4.6vw,22px);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .tile .l{font-size:12.5px;color:var(--muted)}
+  .tile.ok{background:var(--ok-soft);border-color:#bfe0c9}.tile.ok .v{color:var(--ok)}
+  .tile.bad{background:var(--danger-soft);border-color:#f1c4bf}.tile.bad .v{color:var(--danger)}
+  .bar{height:12px;border-radius:99px;background:var(--danger-soft);overflow:hidden;margin:4px 0 14px}
+  .bar i{display:block;height:100%;background:var(--ok)}
+  table.t tr.ok td{background:var(--ok-soft)}
+  table.t tr.div td{background:var(--danger-soft)}
+  table.t tr.ok td.st{color:var(--ok);font-weight:600}
+  table.t tr.div td.st{color:var(--danger);font-weight:600}
+  table.t td.sug{white-space:normal;min-width:260px;font-size:12.5px}
+  .tblwrap.fin table.t th,.tblwrap.fin table.t td{padding:6px 7px}
+  .scan{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+  @media (max-width:900px){.scan{grid-template-columns:1fr}}
+  #reader{width:100%;max-width:520px;border-radius:9px;overflow:hidden;background:#111;min-height:0}
+  #reader video{border-radius:9px}
+  .fb{border-radius:9px;padding:12px 14px;margin:12px 0;font-size:14px;min-height:48px}
+  .fb b{display:block;font-size:16px}
+  .fb.ok{background:var(--ok-soft);color:var(--ok)}
+  .fb.warn{background:var(--warn-soft);color:var(--warn)}
+  .fb.err{background:var(--danger-soft);color:var(--danger)}
+  .fb.idle{background:#f3f4f2;color:var(--muted)}
+  .recent{list-style:none;margin:0;padding:0;font-size:13px;max-height:420px;overflow:auto}
+  .recent li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .recent li span{flex:1;min-width:0}
+  .recent li small{color:var(--muted);display:block}
+  .small{font-size:12.5px}
+  @media print{
+    header,nav,.ctl,.noprint,.toast{display:none!important}
+    body{background:#fff}.card{border:0;padding:0}
+    table.t{font-size:10px}.tblwrap{max-height:none!important;overflow:visible;border:0}
+    table.t tr.ok td,table.t tr.div td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Amostras <span>· Etiquetas e inventário</span></h1>
+    <nav>
+      <button data-tab="gerar" class="on">Gerar etiquetas</button>
+      <button data-tab="historico">Histórico</button>
+      <button data-tab="inventario">Inventário</button>
+      <button data-tab="dados">Dados e backup</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ GERAR ============ -->
+  <section id="tab-gerar" class="tab on">
+    <div class="card">
+      <h2>1. Banco de dados de produtos e lotes</h2>
+      <div class="row">
+        <span id="baseInfo" class="muted" style="flex:1;min-width:220px"></span>
+        <button class="btn" id="btnImport">Importar planilha Excel</button>
+        <input type="file" id="fileExcel" accept=".xlsx,.xls,.csv" hidden>
+        <button class="btn" id="btnModelo">Baixar planilha-modelo</button>
+        <button class="btn" id="btnExpBase">Exportar banco</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Montar etiqueta</h2>
+      <form id="fManual" autocomplete="off" novalidate>
+        <div class="row" style="align-items:flex-end;margin-bottom:10px">
+          <label style="flex:0 1 260px">Lote<input name="lote" id="inLote" list="dlLotes" required placeholder="Digite o lote e tecle Enter" style="font-size:16px;padding:9px 11px"></label>
+          <datalist id="dlLotes"></datalist>
+          <button class="btn primary" type="button" id="btnBuscar">Buscar</button>
+          <button class="btn" type="button" id="btnNovo">Limpar</button>
+        </div>
+        <div id="buscaMsg" class="muted small" style="margin-bottom:10px">Digite o lote para buscar no banco de dados.</div>
+        <div class="grid-form">
+          <label>Código do produto<input name="codigo" required></label>
+          <label class="wide">Nome do produto<input name="nome" required></label>
+          <label>Fabricação<input name="fab" type="date" required></label>
+          <label>Validade<input name="val" type="date" required></label>
+          <label>Peso líquido (kg)<input name="peso" inputmode="decimal" placeholder="ex.: 0,500" required></label>
+          <label>Qtd. de etiquetas<input name="qtd" type="number" min="1" max="500" value="1" required></label>
+          <button class="btn primary wide" type="submit">Adicionar à impressão</button>
+        </div>
+      </form>
+      <div class="row" style="margin-top:16px;justify-content:space-between">
+        <b style="font-size:14px">Etiquetas a imprimir</b>
+        <button class="btn danger" id="btnLimpar" style="padding:4px 10px;font-size:13px">Limpar lista</button>
+      </div>
+      <div style="margin-top:8px" id="pendBox"></div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h2>3. Imprimir <small>Pimaco 6083 · Carta · 10 por folha (101,6 × 50,8 mm)</small></h2>
+        <div class="row" style="align-items:flex-start;gap:20px">
+          <div>
+            <div class="muted" style="font-size:12.5px;margin-bottom:6px">Começar na posição<br>(para reaproveitar folhas)</div>
+            <div class="sheet" data-sheet></div>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div class="muted" style="font-size:12.5px">Total</div>
+            <div class="stat" id="sumEtq">0 etiquetas</div>
+            <div class="muted" id="sumFolhas" style="margin-bottom:12px">0 folhas</div>
+            <label class="chk"><input type="checkbox" id="chkGuia"> Imprimir contorno (teste de alinhamento)</label>
+            <div style="margin-top:14px"><button class="btn primary" id="btnGerar">Gerar etiquetas e baixar Word</button></div>
+            <p class="muted" style="font-size:12.5px;margin:10px 0 0">No Word, imprima em <b>tamanho real / 100%</b>, papel <b>Carta</b>, sem "ajustar à página".</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Prévia</h2>
+        <div id="preview"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTÓRICO ============ -->
+  <section id="tab-historico" class="tab">
+    <div class="card">
+      <h2>Etiquetas geradas <small id="histCount"></small></h2>
+      <div class="row" style="margin-bottom:12px">
+        <input id="busca" placeholder="Buscar por código, nome, lote ou nº da etiqueta" style="flex:1;min-width:220px">
+        <button class="btn" id="btnSelTodas">Selecionar visíveis</button>
+        <button class="btn primary" id="btnReimp" disabled>Reimprimir selecionadas</button>
+        <button class="btn" id="btnExpHist">Exportar Excel</button>
+      </div>
+      <div class="row" style="margin-bottom:12px;gap:14px">
+        <span class="muted" style="font-size:12.5px">Posição inicial na folha para reimpressão:</span>
+        <div class="sheet" data-sheet style="width:120px"></div>
+      </div>
+      <div id="histBox"></div>
+    </div>
+  </section>
+
+  <!-- ============ INVENTÁRIO ============ -->
+  <section id="tab-inventario" class="tab">
+    <div class="card">
+      <div class="row invbar">
+        <div>
+          <div class="muted small">Inventário</div>
+          <div class="invid" id="invTitulo">—</div>
+          <div id="invStatus"></div>
+        </div>
+        <div class="ctl">
+          <button class="btn primary" id="bIniciar">Iniciar</button>
+          <button class="btn" id="bPausar">Pausar</button>
+          <button class="btn danger" id="bEncerrar">Encerrar</button>
+        </div>
+      </div>
+      <div class="row noprint" style="margin-top:10px"><button class="btn" id="bVoltar" style="padding:4px 10px;font-size:13px">← Lista de inventários</button></div>
+    </div>
+    <div id="invView"></div>
+  </section>
+
+  <!-- ============ DADOS ============ -->
+  <section id="tab-dados" class="tab">
+    <div class="card">
+      <h2>Onde ficam os dados</h2>
+      <p class="note">Nesta versão, o banco de dados de lotes, o histórico de etiquetas e os inventários ficam salvos <b>neste navegador, neste computador</b>. Faça backup com frequência. Na fase com login e vários usuários, os dados passam para o banco on-line (Supabase) e este passo deixa de ser necessário.</p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btnBackup">Baixar backup (.json)</button>
+        <button class="btn" id="btnRestore">Restaurar backup</button>
+        <input type="file" id="fileBackup" accept=".json" hidden>
+      </div>
+      <p class="muted" id="dadosInfo" style="margin-top:12px;font-size:13.5px"></p>
+    </div>
+    <div class="card">
+      <h2>Conteúdo do QR Code</h2>
+      <p class="muted" style="font-size:13.5px;margin-top:0">Cada etiqueta recebe um número único (ET000001, ET000002…). O QR Code guarda, separados por "|":</p>
+      <code class="p">AM1 | nº da etiqueta | código | lote | fabricação | validade | peso líquido (kg)</code>
+      <p class="muted" style="font-size:13.5px">Exemplo: <code>AM1|ET000123|PRD045|L2311|01/11/2026|01/11/2027|0,500</code>. O prefixo AM1 permite ao módulo de inventário reconhecer só as etiquetas deste sistema, e o número da etiqueta permite rastrear cada leitura. No inventário, ler o mesmo QR Code mais de uma vez soma o peso de novo (ex.: 3 embalagens de 0,500 kg com a mesma etiqueta = 1,500 kg), com um aviso.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgQR">
+  <div id="dlgBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" id="dlgPng">Baixar QR (PNG)</button>
+    <button class="btn primary" id="dlgClose">Fechar</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* ================= armazenamento ================= */
+const K_DB = 'amostras_etiquetas_v1', K_PEND = 'amostras_pendentes_v1';
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+let db = load(K_DB, { seq: 0, labels: [] });
+let pend = load(K_PEND, []);
+let startPos = 1;
+const selected = new Set();
+function save() {
+  try { localStorage.setItem(K_DB, JSON.stringify(db)); localStorage.setItem(K_PEND, JSON.stringify(pend)); }
+  catch (e) { toast('Não foi possível salvar no navegador: ' + e.message, true); }
+}
+
+/* ================= utilidades ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const br = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+const kg = n => Number(n).toFixed(3).replace('.', ',');
+let toastT;
+function toast(msg, err) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), err ? 7000 : 3500);
+}
+function validDate(y, m, d) {
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+function parseDate(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') { const p = XLSX.SSF.parse_date_code(v); return p ? validDate(p.y, p.m, p.d) : null; }
+  if (v instanceof Date && !isNaN(v)) return validDate(v.getFullYear(), v.getMonth() + 1, v.getDate());
+  const s = String(v).trim();
+  let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (m) { let y = +m[3]; if (y < 100) y += 2000; return validDate(y, +m[2], +m[1]); }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return validDate(+m[1], +m[2], +m[3]);
+  return null;
+}
+function parsePeso(v) {
+  if (typeof v === 'number') return v;
+  if (v == null) return NaN;
+  let s = String(v).trim().replace(/\s*kg$/i, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  return s === '' ? NaN : Number(s);
+}
+function validar(it) {
+  const e = [];
+  for (const [k, n] of [['codigo', 'código'], ['nome', 'nome'], ['lote', 'lote']]) {
+    if (!String(it[k] ?? '').trim()) e.push(`${n} vazio`);
+    else if (String(it[k]).includes('|')) e.push(`${n} não pode conter "|"`);
+  }
+  if (!it.fab) e.push('fabricação inválida');
+  if (!it.val) e.push('validade inválida');
+  if (it.fab && it.val && it.val < it.fab) e.push('validade antes da fabricação');
+  if (it.peso == null || it.peso === '' || Number.isNaN(it.peso)) e.push('informe o peso');
+  else if (!(it.peso > 0)) e.push('peso inválido');
+  if (!Number.isInteger(it.qtd) || it.qtd < 1 || it.qtd > 500) e.push('qtd. de etiquetas deve ser de 1 a 500');
+  return e;
+}
+
+/* ================= QR Code ================= */
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+function qrObj(text) { const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make(); return q; }
+const qrSvg = text => qrObj(text).createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+async function qrPng(text, px = 640) {
+  const q = qrObj(text), n = q.getModuleCount(), quiet = 2;
+  const sc = Math.max(1, Math.floor(px / (n + quiet * 2))), size = sc * (n + quiet * 2);
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + quiet) * sc, (r + quiet) * sc, sc, sc);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  return { blob, bytes: new Uint8Array(await blob.arrayBuffer()) };
+}
+const payload = r => ['AM1', r.serial, r.codigo, r.lote, br(r.fab), br(r.val), kg(r.peso)].join('|');
+
+/* ================= Word (Pimaco 6083) ================= */
+// Carta 8,5" x 11"; etiquetas 4" x 2"; 2 colunas x 5 linhas; margem sup. 0,5"; lateral 0,15625"; espaço entre colunas 0,1875"
+const TW = { pageW: 12240, pageH: 15840, top: 720, bottom: 360, side: 225, labelW: 5760, gap: 270, labelH: 2880 };
+async function gerarDocx(labels, inicio, guias) {
+  const D = docx;
+  const none = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const dot = { style: D.BorderStyle.DOTTED, size: 4, color: '999999' };
+  const tblNone = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+  const cellB = b => ({ top: b, bottom: b, left: b, right: b });
+  const exact = D.LineRuleType ? D.LineRuleType.EXACT : 'exact';
+  const tiny = () => new D.Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: exact }, children: [new D.TextRun({ text: '', size: 2 })] });
+  const run = (t, o = {}) => new D.TextRun({ text: t, font: 'Arial', size: o.size || 16, bold: !!o.bold, color: o.color });
+  const line = (rs, after = 10) => new D.Paragraph({ spacing: { before: 0, after }, children: rs });
+  const campo = (rot, val, o = {}) => line([run(rot + ' ', { bold: true, size: o.size }), run(val, { size: o.size, bold: o.boldVal })]);
+
+  // QR em PNG para cada etiqueta
+  const imgs = await Promise.all(labels.map(l => qrPng(l.qr || payload(l)).then(x => x.bytes)));
+
+  const labelCell = (l, img) => {
+    const inner = new D.Table({
+      width: { size: 5530, type: D.WidthType.DXA }, columnWidths: [2000, 3530], layout: D.TableLayoutType.FIXED,
+      borders: tblNone, margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      rows: [new D.TableRow({ children: [
+        new D.TableCell({ width: { size: 2000, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, borders: cellB(none),
+          margins: { top: 0, bottom: 0, left: 0, right: 60 },
+          children: [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.ImageRun({ type: 'png', data: img, transformation: { width: 124, height: 124 } })] })] }),
+        new D.TableCell({ width: { size: 3530, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, borders: cellB(none),
+          margins: { top: 0, bottom: 0, left: 80, right: 0 },
+          children: [
+            line([run(l.nome, { bold: true, size: 20 })], 50),
+            campo('Código:', l.codigo),
+            campo('Lote:', l.lote),
+            campo('Fabricação:', br(l.fab)),
+            campo('Validade:', br(l.val)),
+            campo('Peso líquido:', kg(l.peso) + ' kg', { size: 18, boldVal: true }),
+            line([run(l.serial, { size: 13, color: '777777' })], 0),
+          ] }),
+      ] })],
+    });
+    return [inner, tiny()];
+  };
+  const cell = (l, img) => new D.TableCell({
+    width: { size: TW.labelW, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER,
+    borders: cellB(guias ? dot : none), margins: { top: 40, bottom: 40, left: 115, right: 115 },
+    children: l ? labelCell(l, img) : [tiny()],
+  });
+  const gapCell = () => new D.TableCell({ width: { size: TW.gap, type: D.WidthType.DXA }, borders: cellB(none), children: [tiny()] });
+
+  const slots = Array(Math.max(0, inicio - 1)).fill(null).concat(labels.map((l, i) => ({ l, img: imgs[i] })));
+  const sections = [];
+  for (let p = 0; p < slots.length; p += 10) {
+    const pg = slots.slice(p, p + 10);
+    while (pg.length < 10) pg.push(null);
+    const rows = [];
+    for (let r = 0; r < 5; r++) {
+      const a = pg[r * 2], b = pg[r * 2 + 1];
+      rows.push(new D.TableRow({ height: { value: TW.labelH, rule: D.HeightRule.EXACT }, cantSplit: true,
+        children: [cell(a && a.l, a && a.img), gapCell(), cell(b && b.l, b && b.img)] }));
+    }
+    sections.push({
+      properties: { page: { size: { width: TW.pageW, height: TW.pageH }, margin: { top: TW.top, bottom: TW.bottom, left: TW.side, right: TW.side, header: 0, footer: 0, gutter: 0 } } },
+      children: [new D.Table({ rows, width: { size: TW.labelW * 2 + TW.gap, type: D.WidthType.DXA }, columnWidths: [TW.labelW, TW.gap, TW.labelW],
+        layout: D.TableLayoutType.FIXED, borders: tblNone, margins: { top: 0, bottom: 0, left: 0, right: 0 }, indent: { size: 0, type: D.WidthType.DXA } }), tiny()],
+    });
+  }
+  const doc = new D.Document({ creator: 'Etiquetas de Amostras', title: 'Etiquetas Pimaco 6083', sections });
+  return D.Packer.toBlob(doc);
+}
+function baixar(blob, nome) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const carimbo = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; };
+
+/* ================= importação Excel ================= */
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Aliases em ordem de prioridade. Aceita a planilha-modelo e a exportação do Protheus
+// ("Listagem do Browse": Filial, Produto, Descricao, Armazem, Lote, Saldo Lote, Data Fabric, Data Validad).
+const ALIAS = {
+  codigo: ['codigo', 'codigodoproduto', 'codigoproduto', 'codproduto', 'cod', 'codprod', 'sku', 'referencia', 'produto'],
+  nome: ['nome', 'nomedoproduto', 'nomeproduto', 'descricao', 'descricaodoproduto', 'desc', 'produto'],
+  lote: ['lote', 'numerodolote', 'nlote'],
+  fab: ['fabricacao', 'datadefabricacao', 'datafabricacao', 'datafabric', 'dtfabricacao', 'dtfabric', 'fab', 'dtfab'],
+  val: ['validade', 'datadevalidade', 'datavalidade', 'datavalidad', 'dtvalidade', 'dtvalid', 'val', 'vencimento', 'dtval'],
+  peso: ['pesoliquidokg', 'pesoliquido', 'pesoliq', 'pesokg', 'peso', 'saldolote', 'saldokg', 'saldo'],
+  qtd: ['qtdetiquetas', 'quantidadedeetiquetas', 'qtddeetiquetas', 'etiquetas', 'qtdeetiquetas', 'qtd', 'qtde'],
+  arm: ['armazem', 'arm', 'local', 'deposito'],
+  saldo: ['saldolote', 'saldokg', 'saldo', 'saldoatual', 'quantidade', 'qtde', 'qtd', 'pesoliquidokg', 'pesoliquido', 'peso'],
+  filial: ['filial'],
+};
+const NOMES = { codigo: 'Código do produto', nome: 'Nome do produto', lote: 'Lote', fab: 'Data de fabricação', val: 'Data de validade', peso: 'Peso líquido (kg)', qtd: 'Qtd. de etiquetas', arm: 'Armazém', filial: 'Filial' };
+function mapear(header, campos = Object.keys(ALIAS)) {
+  const h = header.map(norm), map = {}, usados = new Set();
+  for (const campo of campos) {
+    const al = ALIAS[campo];
+    let i = -1;
+    for (const a of al) { i = h.findIndex((x, j) => x === a && !usados.has(j)); if (i >= 0) break; }
+    if (i < 0) i = h.findIndex((x, j) => x && !usados.has(j) && al.some(a => a.length > 3 && x.startsWith(a)));
+    if (i >= 0) { map[campo] = i; usados.add(i); }
+  }
+  return map;
+}
+const normArm = v => { const s = String(v ?? '').trim(); return /^\d$/.test(s) ? '0' + s : s; };
+const normKey = v => String(v ?? '').trim().toUpperCase();
+function lerPlanilha(buf) {
+  const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  // raw:false para colunas de texto preservaria zeros à esquerda; lemos os dois
+  const raw = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+  const txt = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+  return { raw, txt };
+}
+/* ---------- banco de dados de produtos/lotes ---------- */
+const K_BASE = 'amostras_base_v1';
+let base = load(K_BASE, { itens: [], arquivo: '', atualizado: null });
+const saveBase = () => { try { localStorage.setItem(K_BASE, JSON.stringify(base)); } catch (e) { toast('Não foi possível salvar o banco de dados no navegador: ' + e.message, true); } };
+const chaveBase = (c, l) => normKey(c) + '¦' + normKey(l);
+function upsertBase(it, origem) {
+  const k = chaveBase(it.codigo, it.lote), ex = base.itens.find(b => chaveBase(b.codigo, b.lote) === k);
+  const reg = { codigo: it.codigo, nome: it.nome, lote: it.lote, fab: it.fab, val: it.val, origem, atualizado: new Date().toISOString() };
+  if (ex) { Object.assign(ex, reg); return 'upd'; }
+  base.itens.push(reg); return 'new';
+}
+function buscarLote(lote) { const k = normKey(lote); return k ? base.itens.filter(b => normKey(b.lote) === k) : []; }
+async function importar(file) {
+  try {
+    const { raw: rows, txt } = lerPlanilha(await file.arrayBuffer());
+    // Planilha: Código do produto, Nome do produto, Lote, Data de fabricação, Data de validade.
+    // Também aceita a exportação do Protheus (Produto, Descricao, Lote, Data Fabric, Data Validad); demais colunas são ignoradas.
+    const CAMPOS = ['codigo', 'nome', 'lote', 'fab', 'val'];
+    const hi = rows.findIndex(r => Object.keys(mapear(r, CAMPOS)).length >= 4);
+    if (hi < 0) return toast('Não encontrei o cabeçalho. Use a planilha-modelo (colunas: ' + CAMPOS.map(c => NOMES[c]).join(', ') + ').', true);
+    const map = mapear(rows[hi], CAMPOS);
+    const falta = CAMPOS.filter(c => !(c in map));
+    if (falta.length) return toast('Colunas não encontradas: ' + falta.map(c => NOMES[c]).join(', '), true);
+    let novos = 0, atual = 0, ruins = [];
+    const vistos = new Set();
+    for (let r = hi + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (row.every(c => String(c).trim() === '')) continue;
+      const tr = txt[r] || [];
+      const it = { codigo: String(tr[map.codigo] ?? '').trim(), nome: String(row[map.nome]).trim(), lote: String(tr[map.lote] ?? '').trim(),
+        fab: parseDate(row[map.fab]), val: parseDate(row[map.val]), peso: 1, qtd: 1 };
+      const e = validar(it);
+      if (e.length) { ruins.push(`linha ${r + 1}: ${e.join(', ')}`); continue; }
+      const k = chaveBase(it.codigo, it.lote);
+      if (vistos.has(k)) continue;            // mesmo produto+lote em outro armazém
+      vistos.add(k);
+      upsertBase(it, 'planilha') === 'new' ? novos++ : atual++;
+    }
+    base.arquivo = file.name; base.atualizado = new Date().toISOString();
+    saveBase(); renderBase();
+    let msg = `Banco de dados atualizado com "${file.name}": ${novos} lote(s) novo(s), ${atual} atualizado(s). Total: ${base.itens.length}.`;
+    if (ruins.length) msg += `\n${ruins.length} linha(s) ignorada(s):\n` + ruins.slice(0, 5).join('\n') + (ruins.length > 5 ? '\n…' : '');
+    toast(msg, ruins.length > 0);
+  } catch (e) { console.error(e); toast('Erro ao ler a planilha: ' + e.message, true); }
+}
+function renderBase() {
+  $('#baseInfo').innerHTML = base.itens.length
+    ? `<b style="color:var(--ink)">${base.itens.length} lote(s)</b> cadastrados · última importação: ${base.atualizado ? new Date(base.atualizado).toLocaleString('pt-BR') : '—'}${base.arquivo ? ' (' + esc(base.arquivo) + ')' : ''}`
+    : 'Banco vazio. Importe a planilha com Código do produto, Nome do produto, Lote, Data de fabricação e Data de validade.';
+  const lotes = [...new Set(base.itens.map(b => b.lote))].sort();
+  $('#dlLotes').innerHTML = lotes.map(l => `<option value="${esc(l)}">`).join('');
+}
+function exportarBase() {
+  if (!base.itens.length) return toast('O banco de dados está vazio.', true);
+  const ws = XLSX.utils.json_to_sheet(base.itens.map(b => ({ 'Código do produto': b.codigo, 'Nome do produto': b.nome, 'Lote': b.lote,
+    'Data de fabricação': br(b.fab), 'Data de validade': br(b.val), 'Origem': b.origem === 'manual' ? 'Cadastro manual' : 'Planilha' })));
+  ws['!cols'] = [{ wch: 18 }, { wch: 34 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 16 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Banco'); XLSX.writeFile(wb, `Banco_Produtos_Lotes_${carimbo()}.xlsx`);
+}
+/* ---------- busca por lote no formulário ---------- */
+function preencher(b) {
+  const f = $('#fManual');
+  f.querySelectorAll('.invalido').forEach(x => x.classList.remove('invalido'));
+  f.lote.value = b.lote; ultimaBusca = normKey(b.lote); f.codigo.value = b.codigo; f.nome.value = b.nome; f.fab.value = b.fab || ''; f.val.value = b.val || '';
+  $('#buscaMsg').innerHTML = `<span style="color:var(--ok)">✓ Encontrado no banco: <b>${esc(b.codigo)}</b> · ${esc(b.nome)}.</span> Informe o peso e a quantidade.`;
+  f.peso.focus();
+}
+let ultimaBusca = null;
+function executarBusca(ev) {
+  const f = $('#fManual'), lote = f.lote.value.trim();
+  if (ev && ev.type === 'change' && normKey(lote) === ultimaBusca) return;   // evita refazer a busca ao sair do campo
+  ultimaBusca = normKey(lote);
+  if (!lote) { $('#buscaMsg').textContent = 'Digite o lote para buscar no banco de dados.'; return; }
+  const achados = buscarLote(lote);
+  if (achados.length === 1) return preencher(achados[0]);
+  f.codigo.value = ''; f.nome.value = ''; f.fab.value = ''; f.val.value = '';
+  if (achados.length > 1) {
+    $('#buscaMsg').innerHTML = `Este lote existe em ${achados.length} produtos. Escolha: ` + achados.map((b, i) => `<button type="button" class="btn" data-esc="${i}" style="padding:3px 9px;margin:2px">${esc(b.codigo)} · ${esc(b.nome)}</button>`).join('');
+    $('#buscaMsg').querySelectorAll('[data-esc]').forEach(bt => bt.onclick = () => preencher(achados[+bt.dataset.esc]));
+    return;
+  }
+  $('#buscaMsg').innerHTML = `<span style="color:var(--warn)">Lote "${esc(lote)}" não encontrado no banco.</span> Preencha os demais dados; o lote será cadastrado no banco ao adicionar.`;
+  f.codigo.focus();
+}
+function planilhaModelo() {
+  const serial = (y, m, d) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5;
+  const dt = (y, m, d) => ({ t: 'n', v: serial(y, m, d), z: 'dd/mm/yyyy' });
+  const aoa = [
+    ['codigo', 'nome', 'lote', 'fab', 'val'].map(c => NOMES[c]),
+    ['0101-001-701', 'ACESSULFAME K', '25052002', dt(2025, 9, 30), dt(2028, 5, 19)],
+    ['0101-010-601', 'XILITOL', 'H125A25E10', dt(2025, 9, 30), dt(2028, 5, 9)],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 18 }, { wch: 34 }, { wch: 14 }, { wch: 18 }, { wch: 18 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Banco');
+  XLSX.writeFile(wb, 'Modelo_Banco_Etiquetas.xlsx');
+}
+
+/* ================= renderização ================= */
+function renderSheets() {
+  document.querySelectorAll('[data-sheet]').forEach(el => {
+    el.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = i;
+      b.className = i < startPos ? 'skip' : i === startPos ? 'start' : '';
+      b.title = i < startPos ? 'Já usada (pular)' : 'Começar aqui';
+      b.onclick = () => { startPos = i; renderSheets(); renderResumo(); };
+      el.appendChild(b);
+    }
+  });
+}
+function renderPend() {
+  const box = $('#pendBox');
+  $('#btnLimpar').style.display = pend.length ? '' : 'none';
+  if (!pend.length) { box.innerHTML = '<div class="empty tblwrap">Nenhuma etiqueta na lista. Busque um lote acima, informe peso e quantidade e clique em Adicionar à impressão.</div>'; renderResumo(); renderPreview(); return; }
+  box.innerHTML = `<ul class="plist">${pend.map(it => { const e = validar(it); return `<li class="pitem${e.length ? ' err' : ''}" data-id="${esc(it.id)}">
+      <div class="pinfo"><b>${esc(it.nome)}</b>
+        <small>Código ${esc(it.codigo)} · Lote ${esc(it.lote)} · Fab. ${br(it.fab) || '—'} · Val. ${br(it.val) || '—'}</small>
+        ${e.length ? `<span class="pill err">${esc(e.join('; '))}</span>` : ''}</div>
+      <label class="pf">Peso (kg)<input class="peso" inputmode="decimal" value="${it.peso > 0 ? kg(it.peso) : ''}"></label>
+      <label class="pf">Etiquetas<input class="qtdi" type="number" min="1" max="500" value="${Number.isFinite(it.qtd) ? it.qtd : ''}"></label>
+      <button class="btn danger" data-del title="Remover da lista">Remover</button></li>`; }).join('')}</ul>`;
+  box.querySelectorAll('li[data-id]').forEach(li => {
+    const it = pend.find(x => x.id === li.dataset.id);
+    li.querySelector('input.qtdi').onchange = ev => { it.qtd = Math.round(Number(ev.target.value)); save(); renderPend(); };
+    li.querySelector('input.peso').onchange = ev => { it.peso = parsePeso(ev.target.value); save(); renderPend(); };
+    li.querySelector('[data-del]').onclick = () => { pend = pend.filter(x => x !== it); save(); renderPend(); };
+  });
+  renderResumo(); renderPreview();
+}
+function renderResumo() {
+  const n = pend.reduce((s, it) => s + (Number.isInteger(it.qtd) && it.qtd > 0 ? it.qtd : 0), 0);
+  const folhas = n ? Math.ceil((n + startPos - 1) / 10) : 0;
+  $('#sumEtq').textContent = `${n} etiqueta${n === 1 ? '' : 's'}`;
+  $('#sumFolhas').textContent = `${folhas} folha${folhas === 1 ? '' : 's'}`;
+  $('#btnGerar').disabled = !n;
+}
+function previewHTML(l) {
+  return `<div class="prev"><div class="qr">${qrSvg(l.qr || payload(l))}</div><div class="tx">
+    <b class="n">${esc(l.nome)}</b><b>Código:</b> ${esc(l.codigo)}<br><b>Lote:</b> ${esc(l.lote)}<br>
+    <b>Fabricação:</b> ${br(l.fab)}<br><b>Validade:</b> ${br(l.val)}<br><b>Peso líquido:</b> <b>${kg(l.peso)} kg</b>
+    <div class="s">${esc(l.serial)}</div></div></div>`;
+}
+function renderPreview() {
+  const it = pend.find(x => !validar(x).length);
+  $('#preview').innerHTML = it
+    ? previewHTML({ ...it, serial: 'ET' + String(db.seq + 1).padStart(6, '0') }) + '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Primeiro item da lista (número da etiqueta provisório).</p>'
+    : '<div class="empty">A prévia aparece quando houver um item válido.</div>';
+}
+function filtrados() {
+  const q = norm($('#busca').value);
+  const arr = db.labels.slice().reverse();
+  return q ? arr.filter(l => norm([l.serial, l.codigo, l.nome, l.lote].join(' ')).includes(q)) : arr;
+}
+function renderHist() {
+  const f = filtrados(), lim = 500, vis = f.slice(0, lim);
+  $('#histCount').textContent = `${db.labels.length} no total`;
+  $('#btnReimp').disabled = !selected.size;
+  $('#btnReimp').textContent = selected.size ? `Reimprimir selecionadas (${selected.size})` : 'Reimprimir selecionadas';
+  if (!f.length) { $('#histBox').innerHTML = `<div class="empty tblwrap">${db.labels.length ? 'Nada encontrado.' : 'Nenhuma etiqueta gerada ainda.'}</div>`; return; }
+  $('#histBox').innerHTML = `<div class="tblwrap" style="max-height:60vh"><table class="t"><thead><tr><th></th><th>Etiqueta</th><th>Código</th><th>Produto</th><th>Lote</th>
+    <th>Fabricação</th><th>Validade</th><th class="num">Peso (kg)</th><th>Gerada em</th><th></th></tr></thead><tbody>
+    ${vis.map(l => `<tr data-s="${esc(l.serial)}"><td><input type="checkbox" ${selected.has(l.serial) ? 'checked' : ''}></td><td>${esc(l.serial)}</td><td>${esc(l.codigo)}</td><td class="nm" title="${esc(l.nome)}">${esc(l.nome)}</td>
+      <td>${esc(l.lote)}</td><td>${br(l.fab)}</td><td>${br(l.val)}</td><td class="num">${kg(l.peso)}</td><td>${new Date(l.criado).toLocaleString('pt-BR')}</td>
+      <td><button class="btn" data-qr style="padding:3px 9px">Ver QR</button></td></tr>`).join('')}
+    </tbody></table></div>${f.length > lim ? `<p class="muted" style="font-size:12.5px">Mostrando ${lim} de ${f.length}. Use a busca para filtrar.</p>` : ''}`;
+  $('#histBox').querySelectorAll('tr[data-s]').forEach(tr => {
+    const s = tr.dataset.s;
+    tr.querySelector('input').onchange = ev => { ev.target.checked ? selected.add(s) : selected.delete(s); renderHist(); };
+    tr.querySelector('[data-qr]').onclick = () => abrirQR(db.labels.find(l => l.serial === s));
+  });
+}
+let qrAtual = null;
+function abrirQR(l) {
+  qrAtual = l;
+  $('#dlgBody').innerHTML = previewHTML(l) + `<p class="muted" style="font-size:12.5px;margin:12px 0 4px">Conteúdo do QR Code:</p><code class="p">${esc(l.qr || payload(l))}</code>`;
+  $('#dlgQR').showModal();
+}
+function renderDados() {
+  let bytes = 0; try { bytes = ((localStorage.getItem(K_DB) || '').length + (localStorage.getItem(K_INV) || '').length + (localStorage.getItem(K_BASE) || '').length) * 2; } catch (e) {}
+  $('#dadosInfo').textContent = `${base.itens.length} lote(s) no banco de dados · ${db.labels.length} etiqueta(s) no histórico · próximo número: ET${String(db.seq + 1).padStart(6, '0')} · ${invs.length} inventário(s) · ocupando ~${(bytes / 1024).toFixed(0)} KB no navegador.`;
+}
+
+/* ================= ações ================= */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'historico') renderHist();
+  if (b.dataset.tab === 'inventario') renderInv(); else pararCamera();
+  if (b.dataset.tab === 'dados') renderDados();
+});
+$('#btnImport').onclick = () => $('#fileExcel').click();
+$('#fileExcel').onchange = e => { const f = e.target.files[0]; if (f) importar(f); e.target.value = ''; };
+$('#btnModelo').onclick = planilhaModelo;
+$('#btnExpBase').onclick = exportarBase;
+$('#inLote').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); executarBusca(); } };
+$('#btnBuscar').onclick = () => executarBusca();
+$('#inLote').onchange = executarBusca;
+$('#fManual').addEventListener('input', ev => ev.target.classList.remove('invalido'));
+$('#btnNovo').onclick = () => { const f = $('#fManual'); f.reset(); ultimaBusca = null; f.qtd.value = 1; $('#buscaMsg').textContent = 'Digite o lote para buscar no banco de dados.'; f.lote.focus(); };
+$('#btnLimpar').onclick = () => { if (pend.length && confirm('Remover todos os itens da lista? (O histórico não é afetado.)')) { pend = []; save(); renderPend(); } };
+$('#fManual').onsubmit = e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const it = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), codigo: f.get('codigo').trim(), nome: f.get('nome').trim(), lote: f.get('lote').trim(),
+    fab: parseDate(f.get('fab')), val: parseDate(f.get('val')), peso: parsePeso(f.get('peso')), qtd: Math.round(Number(f.get('qtd'))) };
+  // validação própria, com aviso visível e o campo destacado
+  const form = e.target, faltando = [];
+  form.querySelectorAll('.invalido').forEach(x => x.classList.remove('invalido'));
+  const marca = (nome, msg) => { form[nome].classList.add('invalido'); faltando.push({ nome, msg }); };
+  if (!it.lote) marca('lote', 'lote');
+  if (!it.codigo) marca('codigo', 'código do produto');
+  if (!it.nome) marca('nome', 'nome do produto');
+  if (!it.fab) marca('fab', 'data de fabricação');
+  if (!it.val) marca('val', 'data de validade');
+  if (it.fab && it.val && it.val < it.fab) marca('val', 'validade anterior à fabricação');
+  if (!(it.peso > 0)) marca('peso', 'peso líquido (ex.: 0,500)');
+  if (!Number.isInteger(it.qtd) || it.qtd < 1 || it.qtd > 500) marca('qtd', 'quantidade de etiquetas (1 a 500)');
+  for (const c of ['codigo', 'nome', 'lote']) if (it[c].includes('|')) marca(c, `${c} sem o caractere "|"`);
+  if (faltando.length) {
+    $('#buscaMsg').innerHTML = `<span style="color:var(--danger)"><b>Falta preencher:</b> ${faltando.map(x => esc(x.msg)).join(', ')}.</span>`;
+    form[faltando[0].nome].focus();
+    return;
+  }
+  const err = validar(it);
+  if (err.length) return toast('Verifique: ' + err.join(', '), true);
+  const cadastrou = !base.itens.some(b => chaveBase(b.codigo, b.lote) === chaveBase(it.codigo, it.lote));
+  if (cadastrou) { upsertBase(it, 'manual'); saveBase(); renderBase(); }
+  pend.push(it); save(); renderPend();
+  e.target.reset(); e.target.qtd.value = 1; ultimaBusca = null; $('#buscaMsg').textContent = 'Digite o lote para buscar no banco de dados.'; e.target.lote.focus();
+  toast(`${it.qtd} etiqueta(s) de ${it.codigo} · lote ${it.lote} adicionada(s) à impressão.` + (cadastrou ? '\nLote cadastrado no banco de dados.' : ''));
+};
+$('#btnGerar').onclick = async () => {
+  const ruins = pend.filter(it => validar(it).length);
+  if (ruins.length) return toast(`Corrija ou remova os ${ruins.length} item(ns) em vermelho antes de gerar.`, true);
+  const btn = $('#btnGerar'); btn.disabled = true; btn.textContent = 'Gerando…';
+  try {
+    const agora = new Date().toISOString(); let seq = db.seq; const novos = [];
+    for (const it of pend) for (let i = 0; i < it.qtd; i++) {
+      seq++;
+      const l = { serial: 'ET' + String(seq).padStart(6, '0'), codigo: it.codigo, nome: it.nome, lote: it.lote, fab: it.fab, val: it.val, peso: it.peso, criado: agora };
+      l.qr = payload(l); novos.push(l);
+    }
+    const blob = await gerarDocx(novos, startPos, $('#chkGuia').checked);
+    baixar(blob, `Etiquetas_${carimbo()}.docx`);
+    db.seq = seq; db.labels.push(...novos); pend = [];
+    const usados = (startPos - 1 + novos.length) % 10; startPos = usados ? usados + 1 : 1;
+    save(); renderPend(); renderSheets(); renderResumo();
+    toast(`${novos.length} etiqueta(s) gerada(s): ${novos[0].serial} a ${novos[novos.length - 1].serial}.` + (startPos > 1 ? `\nA última folha ficou com sobra; a próxima impressão já começa na posição ${startPos}.` : ''));
+  } catch (e) { console.error(e); toast('Erro ao gerar o Word: ' + e.message, true); }
+  finally { btn.textContent = 'Gerar etiquetas e baixar Word'; renderResumo(); }
+};
+$('#busca').oninput = renderHist;
+$('#btnSelTodas').onclick = () => { filtrados().slice(0, 500).forEach(l => selected.add(l.serial)); renderHist(); };
+$('#btnReimp').onclick = async () => {
+  const ls = db.labels.filter(l => selected.has(l.serial));
+  try { baixar(await gerarDocx(ls, startPos, false), `Reimpressao_${carimbo()}.docx`); toast(`${ls.length} etiqueta(s) enviada(s) para o Word.`); selected.clear(); renderHist(); }
+  catch (e) { console.error(e); toast('Erro ao gerar o Word: ' + e.message, true); }
+};
+$('#btnExpHist').onclick = () => {
+  const ws = XLSX.utils.json_to_sheet(db.labels.map(l => ({ 'Etiqueta': l.serial, 'Código do produto': l.codigo, 'Nome do produto': l.nome, 'Lote': l.lote,
+    'Data de fabricação': br(l.fab), 'Data de validade': br(l.val), 'Peso líquido (kg)': l.peso, 'Conteúdo do QR': l.qr || payload(l), 'Gerada em': new Date(l.criado).toLocaleString('pt-BR') })));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Etiquetas'); XLSX.writeFile(wb, `Historico_Etiquetas_${carimbo()}.xlsx`);
+};
+$('#btnBackup').onclick = () => baixar(new Blob([JSON.stringify({ app: 'etiquetas-amostras', versao: 3, exportado: new Date().toISOString(), db, pend, invs, base }, null, 1)], { type: 'application/json' }), `Backup_Etiquetas_${carimbo()}.json`);
+$('#btnRestore').onclick = () => $('#fileBackup').click();
+$('#fileBackup').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== 'etiquetas-amostras' || !j.db || !Array.isArray(j.db.labels)) throw new Error('arquivo não é um backup deste sistema');
+    if (!confirm(`Restaurar ${j.db.labels.length} etiqueta(s)${Array.isArray(j.invs) ? ` e ${j.invs.length} inventário(s)` : ''} de ${new Date(j.exportado).toLocaleString('pt-BR')}? Os dados atuais deste navegador serão substituídos.`)) return;
+    db = j.db; pend = j.pend || []; if (Array.isArray(j.invs)) { invs = j.invs; invSel = null; saveInv(); }
+    if (j.base && Array.isArray(j.base.itens)) { base = j.base; saveBase(); renderBase(); }
+    save(); renderPend(); renderDados(); toast('Backup restaurado.');
+  } catch (err) { toast('Não foi possível restaurar: ' + err.message, true); }
+};
+$('#dlgClose').onclick = () => $('#dlgQR').close();
+$('#dlgPng').onclick = async () => { if (qrAtual) baixar((await qrPng(qrAtual.qr || payload(qrAtual), 800)).blob, `QR_${qrAtual.serial}.png`); };
+
+/* =====================================================================
+   INVENTÁRIO
+   ===================================================================== */
+const K_INV = 'amostras_inventarios_v1', K_USER = 'amostras_usuario_v1';
+let invs = load(K_INV, []);
+let invSel = null, invModo = 'novo', virtualTmp = null, soPend = true, filtroFinal = 'todos', armLeitura = null;
+const saveInv = () => { try { localStorage.setItem(K_INV, JSON.stringify(invs)); } catch (e) { toast('Não foi possível salvar o inventário no navegador: ' + e.message, true); } };
+const invAtual = () => invs.find(i => i.id === invSel) || null;
+const round3 = n => Math.round(n * 1000) / 1000;
+const novoIdLeitura = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const idLeitura = l => l.id || `${l.serial}@${l.ts}`;
+const chave = (c, l, a) => normKey(c) + '¦' + normKey(l) + '¦' + normArm(a);
+const STATUS = { andamento: 'Em leitura', pausado: 'Pausado', encerrado: 'Encerrado' };
+const dataHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const hora = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const pct = (a, b) => b ? (100 * a / b) : 0;
+const fmtPct = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+const kgs = n => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+function usuario() { try { return localStorage.getItem(K_USER) || ''; } catch (e) { return ''; } }
+function setUsuario(v) { try { localStorage.setItem(K_USER, v); } catch (e) {} }
+
+function novoId() {
+  const d = new Date(), base = `INVAM${pad(d.getDate())}${pad(d.getMonth() + 1)}${String(d.getFullYear()).slice(2)}`;
+  if (!invs.some(i => i.id === base)) return base;
+  let n = 2; while (invs.some(i => i.id === `${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
+/* ---------- leitura do QR ---------- */
+function parsePayload(text) {
+  const s = String(text || '').trim();
+  if (!/^AM1./i.test(s)) return null;
+  const sep = s[3];                       // normalmente "|"; leitores com teclado trocado podem enviar outro caractere
+  const p = s.split(sep);
+  if (p.length !== 7) return null;
+  const [, serial, codigo, lote, fab, val, peso] = p.map(x => x.trim());
+  const pz = parsePeso(peso);
+  if (!/^ET\d+$/i.test(serial) || !codigo || !lote || !(pz > 0)) return null;
+  return { serial: serial.toUpperCase(), codigo, lote, fab: parseDate(fab), val: parseDate(val), peso: round3(pz) };
+}
+
+/* ---------- comparação e sugestões ---------- */
+function comparar(inv) {
+  const esc0 = new Set(inv.virtual.escopo);
+  const vIn = inv.virtual.itens.filter(v => esc0.has(v.arm));
+  const vFora = inv.virtual.itens.filter(v => !esc0.has(v.arm));
+  const nomes = new Map();
+  base.itens.forEach(b => nomes.set(normKey(b.codigo), b.nome));
+  db.labels.forEach(l => nomes.set(normKey(l.codigo), l.nome));
+  inv.virtual.itens.forEach(v => nomes.set(normKey(v.codigo), v.nome));
+  const m = new Map();
+  const get = (c, l, a) => {
+    const k = chave(c, l, a);
+    if (!m.has(k)) m.set(k, { k, codigo: String(c).trim(), lote: String(l).trim(), arm: normArm(a), nome: '', val: null, virtual: 0, fisico: 0, etq: 0, temVirtual: false, sug: [], alerta: '' });
+    return m.get(k);
+  };
+  for (const v of vIn) { const r = get(v.codigo, v.lote, v.arm); r.virtual += v.saldo; r.temVirtual = true; r.nome = r.nome || v.nome; r.val = r.val || v.val; }
+  for (const l of inv.leituras) { const r = get(l.codigo, l.lote, l.arm); r.fisico += l.peso; r.etq++; r.val = r.val || l.val; }
+  const rows = [...m.values()];
+  rows.forEach(r => {
+    r.nome = r.nome || nomes.get(normKey(r.codigo)) || '';
+    r.virtual = round3(r.virtual); r.fisico = round3(r.fisico); r.dif = round3(r.fisico - r.virtual);
+    r.ok = Math.abs(r.dif) < 0.0005;
+  });
+  // agrupa por produto + lote (todos os armazéns do inventário)
+  const hoje = hojeISO(), grupos = new Map();
+  rows.forEach(r => { const g = normKey(r.codigo) + '¦' + normKey(r.lote); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(r); });
+  for (const [g, grupo] of grupos) {
+    const faltas = grupo.filter(r => r.dif < 0).map(r => ({ r, q: -r.dif }));
+    const sobras = grupo.filter(r => r.dif > 0).map(r => ({ r, q: r.dif }));
+    // 1) falta num armazém e sobra noutro: transferência
+    for (const f of faltas) for (const s of sobras) {
+      const q = round3(Math.min(f.q, s.q)); if (q <= 0) continue;
+      const txt = `Transferir ${kgs(q)} kg do armazém ${f.r.arm} para o ${s.r.arm}`;
+      f.r.sug.push({ tipo: 'Transferência', txt }); s.r.sug.push({ tipo: 'Transferência', txt });
+      f.q = round3(f.q - q); s.q = round3(s.q - q);
+    }
+    // 2) sobra com saldo do mesmo lote em armazém fora do inventário
+    for (const s of sobras) {
+      for (const v of vFora.filter(v => normKey(v.codigo) + '¦' + normKey(v.lote) === g)) {
+        if (s.q <= 0) break;
+        const q = round3(Math.min(s.q, v.saldo));
+        s.r.sug.push({ tipo: 'Transferência', txt: `Transferir ${kgs(q)} kg do armazém ${v.arm} para o ${s.r.arm} (o sistema tem ${kgs(v.saldo)} kg deste lote no ${v.arm}, fora deste inventário)` });
+        s.q = round3(s.q - q);
+      }
+    }
+    // 3) o que sobrar: ajustes
+    const loteNoSistema = grupo.some(r => r.temVirtual) || vFora.some(v => normKey(v.codigo) + '¦' + normKey(v.lote) === g);
+    for (const f of faltas) if (f.q > 0) {
+      if (f.r.val && f.r.val < hoje) f.r.sug.push({ tipo: 'NF de baixa', txt: `Emitir NF de baixa de estoque de ${kgs(f.q)} kg (lote vencido em ${br(f.r.val)})` });
+      else f.r.sug.push({ tipo: 'Ajuste de saída', txt: `Ajuste de saída de ${kgs(f.q)} kg` });
+    }
+    for (const s of sobras) if (s.q > 0)
+      s.r.sug.push({ tipo: 'Ajuste de entrada', txt: `Ajuste de entrada de ${kgs(s.q)} kg` + (loteNoSistema ? '' : ' (lote sem saldo no sistema: conferir cadastro/recebimento)') });
+  }
+  rows.forEach(r => { if (r.fisico > 0 && r.val && r.val < hoje) r.alerta = `Lote vencido em ${br(r.val)}: avaliar descarte e NF de baixa`; });
+  rows.forEach(r => {
+    r.sit = !r.temVirtual ? 'Fora do saldo' : r.fisico === 0 ? 'Não lido' : r.ok ? 'Completo' : r.dif < 0 ? 'Parcial' : 'Acima do saldo';
+  });
+  rows.sort((a, b) => a.codigo.localeCompare(b.codigo) || a.lote.localeCompare(b.lote) || a.arm.localeCompare(b.arm));
+  return rows;
+}
+function resumo(rows) {
+  const total = rows.length, corretos = rows.filter(r => r.ok).length;
+  const kgV = round3(rows.reduce((s, r) => s + r.virtual, 0)), kgF = round3(rows.reduce((s, r) => s + r.fisico, 0));
+  const kgDiv = round3(rows.reduce((s, r) => s + Math.abs(r.dif), 0));
+  return { total, corretos, divergentes: total - corretos, pOk: pct(corretos, total), pDiv: pct(total - corretos, total), kgV, kgF, kgDiv,
+    acurKg: kgV ? Math.max(0, 100 - pct(kgDiv, kgV)) : 0 };
+}
+
+/* ---------- câmera ---------- */
+let cam = null, camOn = false, ultimo = { t: '', ts: 0 };
+async function abrirCamera() {
+  if (!window.Html5Qrcode) return toast('Leitor de câmera não carregou. Verifique a internet.', true);
+  try {
+    if (!cam) cam = new Html5Qrcode('reader', { verbose: false });
+    await cam.start({ facingMode: 'environment' }, { fps: 10, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
+      txt => { const n = Date.now(), mesmo = txt === ultimo.t && n - ultimo.ts < 1200; ultimo = { t: txt, ts: n }; if (!mesmo) registrar(txt); }, () => {});
+    camOn = true;
+  } catch (e) {
+    camOn = false;
+    toast('Não foi possível abrir a câmera: ' + (e && e.message || e) + '\nPermita o acesso à câmera no navegador. No celular, o sistema precisa estar publicado (https).', true);
+  }
+  atualizarBotaoCam();
+}
+async function pararCamera() {
+  if (cam && camOn) { try { await cam.stop(); } catch (e) {} }
+  try { cam && cam.clear(); } catch (e) {}
+  cam = null; camOn = false; atualizarBotaoCam();
+}
+function atualizarBotaoCam() { const b = $('#bCam'); if (b) { b.textContent = camOn ? 'Fechar câmera' : 'Abrir câmera'; b.classList.toggle('primary', !camOn); } }
+function bip(ok) {
+  try {
+    const a = bip.ctx || (bip.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = ok ? 1250 : 320; g.gain.value = 0.08; o.connect(g); g.connect(a.destination);
+    o.start(); o.stop(a.currentTime + (ok ? 0.09 : 0.28));
+  } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate(ok ? 40 : [90, 60, 90]); } catch (e) {}
+}
+
+/* ---------- registrar leitura ---------- */
+function feedback(cls, titulo, det) {
+  const el = $('#fb'); if (!el) return;
+  el.className = 'fb ' + cls; el.innerHTML = `<b>${esc(titulo)}</b>${esc(det || '')}`;
+}
+function registrar(text) {
+  const inv = invAtual();
+  if (!inv || inv.status !== 'andamento') return;
+  const user = ($('#invUser') && $('#invUser').value.trim()) || usuario();
+  if (!user) { feedback('err', 'Informe seu nome antes de ler', 'O nome identifica quem fez cada leitura.'); bip(false); return; }
+  const p = parsePayload(text);
+  if (!p) { feedback('err', 'Etiqueta não reconhecida', 'Só são aceitas etiquetas geradas por este sistema. Lido: ' + String(text).slice(0, 60)); bip(false); return; }
+  const repetidas = inv.leituras.filter(l => l.serial === p.serial);
+  const arm = armLeitura;
+  const l = { ...p, id: novoIdLeitura(), arm, usuario: user, ts: new Date().toISOString() };
+  inv.leituras.push(l); inv.atualizado = l.ts; saveInv();
+  const consta = inv.virtual.itens.some(v => v.arm === arm && chave(v.codigo, v.lote, v.arm) === chave(p.codigo, p.lote, arm));
+  const soma = round3(inv.leituras.filter(x => chave(x.codigo, x.lote, x.arm) === chave(p.codigo, p.lote, arm)).reduce((s, x) => s + x.peso, 0));
+  if (repetidas.length) {
+    const ult = repetidas[repetidas.length - 1];
+    feedback('warn', `${p.serial} somada novamente: ${repetidas.length + 1}ª leitura deste código · ${kgs(p.peso)} kg`,
+      `Leitura anterior por ${ult.usuario}, armazém ${ult.arm}, às ${hora(ult.ts)}. Total lido deste lote: ${kgs(soma)} kg. Se foi engano, use "Desfazer".` + (consta ? '' : ` Atenção: não consta no saldo virtual do armazém ${arm}.`));
+    bip(true); setTimeout(() => bip(true), 160);
+  }
+  else if (consta) { feedback('ok', `${p.serial} · ${kgs(p.peso)} kg`, `${p.codigo} · lote ${p.lote} · armazém ${arm} · total lido deste lote: ${kgs(soma)} kg`); bip(true); }
+  else { feedback('warn', `${p.serial} contada, mas não consta no saldo virtual do armazém ${arm}`, `${p.codigo} · lote ${p.lote} · ${kgs(p.peso)} kg`); bip(true); }
+  atualizarLeitura();
+}
+
+/* ---------- telas ---------- */
+function renderInv() {
+  const inv = invAtual();
+  // barra de controle
+  $('#invTitulo').textContent = inv ? inv.id : (invModo === 'novo' ? novoId() : '—');
+  $('#invStatus').innerHTML = inv ? `<span class="badge ${inv.status}">${STATUS[inv.status]}</span> <span class="muted small">criado em ${dataHora(inv.criado)}${inv.criadoPor ? ' por ' + esc(inv.criadoPor) : ''}</span>`
+    : `<span class="muted small">${invModo === 'novo' ? 'Próximo ID (será criado ao clicar em Iniciar)' : 'Escolha um inventário abaixo'}</span>`;
+  const temVirt = inv && inv.virtual;
+  $('#bIniciar').disabled = !!inv || invModo !== 'novo';
+  $('#bPausar').disabled = !inv || !temVirt || inv.status === 'encerrado';
+  $('#bPausar').textContent = inv && inv.status === 'pausado' ? 'Retomar' : 'Pausar';
+  $('#bPausar').classList.toggle('primary', !!(inv && inv.status === 'pausado'));
+  $('#bEncerrar').disabled = !inv || !temVirt || inv.status === 'encerrado';
+  $('#bVoltar').parentElement.style.display = inv ? '' : 'none';
+
+  const v = $('#invView');
+  if (!(inv && inv.virtual && inv.status === 'andamento')) v.dataset.view = '';
+  if (!inv) return renderInvLista(v);
+  if (!inv.virtual) return renderInvImport(v, inv);
+  if (inv.status === 'andamento') return renderInvLeitura(v, inv);
+  if (inv.status === 'pausado') return renderInvPrevia(v, inv);
+  return renderInvFinal(v, inv);
+}
+
+function renderInvLista(v) {
+  pararCamera();
+  const abertos = invs.filter(i => i.status !== 'encerrado').sort((a, b) => b.criado.localeCompare(a.criado));
+  const fechados = invs.filter(i => i.status === 'encerrado').sort((a, b) => b.criado.localeCompare(a.criado));
+  const linha = (i, acao) => `<tr data-id="${esc(i.id)}"><td><b>${esc(i.id)}</b></td><td><span class="badge ${i.status}">${STATUS[i.status]}</span></td>
+    <td>${dataHora(i.criado)}</td><td class="num">${i.leituras.length}</td><td>${[...new Set(i.leituras.map(l => l.usuario))].map(esc).join(', ') || '—'}</td>
+    <td>${i.virtual ? 'Arm. ' + i.virtual.escopo.join(', ') : '<span class="muted">sem saldo virtual</span>'}</td>
+    <td><button class="btn primary" data-open style="padding:4px 12px">${acao}</button> <button class="btn danger" data-del style="padding:4px 10px">Excluir</button></td></tr>`;
+  const thead = '<thead><tr><th>ID</th><th>Situação</th><th>Criado em</th><th class="num">Etiquetas lidas</th><th>Quem leu</th><th>Armazéns</th><th></th></tr></thead>';
+  v.innerHTML = `<div class="card">
+      <div class="seg"><button data-m="novo" class="${invModo === 'novo' ? 'on' : ''}">Novo inventário</button><button data-m="andamento" class="${invModo === 'andamento' ? 'on' : ''}">Inventário em andamento (${abertos.length})</button></div>
+      ${invModo === 'novo'
+        ? `<p style="margin:0">Clique em <b>Iniciar</b> para criar o inventário <b>${novoId()}</b>. Em seguida você importa a planilha do saldo virtual e começa a ler as etiquetas.</p>`
+        : abertos.length ? `<div class="tblwrap"><table class="t">${thead}<tbody>${abertos.map(i => linha(i, 'Continuar')).join('')}</tbody></table></div>`
+          : '<div class="empty tblwrap">Nenhum inventário em andamento.</div>'}
+    </div>
+    <div class="card"><h2>Inventários encerrados</h2>
+      ${fechados.length ? `<div class="tblwrap"><table class="t">${thead}<tbody>${fechados.map(i => linha(i, 'Ver resultado')).join('')}</tbody></table></div>` : '<div class="empty tblwrap">Nenhum inventário encerrado ainda.</div>'}
+    </div>`;
+  v.querySelectorAll('.seg button').forEach(b => b.onclick = () => { invModo = b.dataset.m; renderInv(); });
+  v.querySelectorAll('tr[data-id]').forEach(tr => {
+    const id = tr.dataset.id;
+    tr.querySelector('[data-open]').onclick = () => { invSel = id; renderInv(); };
+    tr.querySelector('[data-del]').onclick = () => {
+      const i = invs.find(x => x.id === id);
+      if (confirm(`Excluir o inventário ${id}${i.leituras.length ? ` e suas ${i.leituras.length} leituras` : ''}? Esta ação não pode ser desfeita.`)) { invs = invs.filter(x => x.id !== id); saveInv(); renderInv(); }
+    };
+  });
+}
+
+function renderInvImport(v, inv) {
+  const t = virtualTmp && virtualTmp.inv === inv.id ? virtualTmp : null;
+  v.innerHTML = `<div class="card"><h2>Importar saldo virtual</h2>
+    <p class="muted small" style="margin-top:0">Planilha exportada do sistema (ex.: Protheus "Listagem do Browse") com as colunas Produto, Descrição, Armazém, Lote, Saldo, Data de fabricação e Data de validade. O saldo deve estar em kg.</p>
+    <div class="row"><button class="btn primary" id="bImpV">Escolher planilha Excel</button><input type="file" id="fileV" accept=".xlsx,.xls,.csv" hidden>${t ? `<span class="muted">${esc(t.arquivo)} · ${t.itens.length} linhas</span>` : ''}</div>
+    ${t ? `<h2 style="margin-top:18px">Quais armazéns entram neste inventário?</h2>
+      <p class="muted small" style="margin-top:0">Marque só os armazéns que serão contados. Os demais ficam como referência para sugerir transferências.</p>
+      <div class="tblwrap" style="max-width:520px"><table class="t"><thead><tr><th></th><th>Armazém</th><th class="num">Lotes</th><th class="num">Saldo (kg)</th></tr></thead><tbody>
+      ${t.arms.map(a => `<tr><td><input type="checkbox" value="${esc(a.arm)}" ${a.sel ? 'checked' : ''}></td><td><b>${esc(a.arm)}</b></td><td class="num">${a.n}</td><td class="num">${kgs(a.kg)}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${t.avisos.length ? `<p class="note" style="margin-top:12px">${t.avisos.map(esc).join('<br>')}</p>` : ''}
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="bConfV">Confirmar e começar a leitura</button></div>` : ''}
+  </div>`;
+  $('#bImpV').onclick = () => $('#fileV').click();
+  $('#fileV').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { await lerVirtual(f, inv); renderInv(); } };
+  if (t) {
+    v.querySelectorAll('tbody input[type=checkbox]').forEach(c => c.onchange = () => { t.arms.find(a => a.arm === c.value).sel = c.checked; });
+    $('#bConfV').onclick = () => {
+      const escopo = t.arms.filter(a => a.sel).map(a => a.arm);
+      if (!escopo.length) return toast('Marque pelo menos um armazém.', true);
+      inv.virtual = { arquivo: t.arquivo, importado: new Date().toISOString(), filial: t.filial, itens: t.itens, escopo };
+      inv.status = 'andamento'; saveInv(); virtualTmp = null; armLeitura = escopo[0];
+      toast(`Saldo virtual importado: ${t.itens.filter(i => escopo.includes(i.arm)).length} lotes nos armazéns ${escopo.join(', ')}.`);
+      renderInv();
+    };
+  }
+}
+async function lerVirtual(file, inv) {
+  try {
+    const { raw: rows, txt } = lerPlanilha(await file.arrayBuffer());
+    const CAMPOS = ['filial', 'codigo', 'nome', 'arm', 'lote', 'saldo', 'fab', 'val'];
+    const hi = rows.findIndex(r => { const m = mapear(r, CAMPOS); return 'codigo' in m && 'lote' in m && 'saldo' in m; });
+    if (hi < 0) return toast('Não encontrei as colunas de produto, lote e saldo na planilha.', true);
+    const map = mapear(rows[hi], CAMPOS);
+    const itens = [], avisos = []; let semArm = 0, ruins = 0;
+    for (let r = hi + 1; r < rows.length; r++) {
+      const row = rows[r], tr = txt[r] || [];
+      if (row.every(c => String(c).trim() === '')) continue;
+      const gt = c => (c in map ? String(tr[map[c]] ?? '').trim() : '');
+      const codigo = gt('codigo'), lote = gt('lote'), saldo = parsePeso(row[map.saldo]);
+      if (!codigo || !lote || !Number.isFinite(saldo)) { ruins++; continue; }
+      let arm = 'arm' in map ? normArm(tr[map.arm]) : ''; if (!arm) { arm = '01'; semArm++; }
+      itens.push({ codigo, nome: 'nome' in map ? String(row[map.nome]).trim() : '', lote, arm, saldo: round3(saldo),
+        fab: 'fab' in map ? parseDate(row[map.fab]) : null, val: 'val' in map ? parseDate(row[map.val]) : null });
+    }
+    if (!itens.length) return toast('A planilha não tem linhas válidas.', true);
+    if (ruins) avisos.push(`${ruins} linha(s) ignorada(s) por falta de produto, lote ou saldo.`);
+    if (semArm) avisos.push(`${semArm} linha(s) sem armazém foram consideradas no armazém 01.`);
+    const neg = itens.filter(i => i.saldo < 0).length; if (neg) avisos.push(`${neg} lote(s) com saldo negativo no sistema.`);
+    const fil = 'filial' in map ? [...new Set(rows.slice(hi + 1).map(r => String(r[map.filial] || '').trim()).filter(Boolean))] : [];
+    if (fil.length > 1) avisos.push(`A planilha tem mais de uma filial (${fil.join(', ')}). Os saldos foram somados por produto, lote e armazém.`);
+    const porArm = new Map();
+    itens.forEach(i => { const a = porArm.get(i.arm) || { arm: i.arm, n: 0, kg: 0 }; a.n++; a.kg = round3(a.kg + i.saldo); porArm.set(i.arm, a); });
+    const arms = [...porArm.values()].sort((a, b) => a.arm.localeCompare(b.arm));
+    arms.forEach(a => a.sel = arms.length === 1);
+    virtualTmp = { inv: inv.id, arquivo: file.name, filial: fil.join(', '), itens, arms, avisos };
+  } catch (e) { console.error(e); toast('Erro ao ler a planilha: ' + e.message, true); }
+}
+
+function renderInvLeitura(v, inv) {
+  if (!inv.virtual.escopo.includes(armLeitura)) armLeitura = inv.virtual.escopo[0];
+  if (document.getElementById('reader') && v.dataset.view === 'leitura:' + inv.id) { atualizarLeitura(); return; }
+  pararCamera();
+  v.dataset.view = 'leitura:' + inv.id;
+  v.innerHTML = `<div class="scan">
+    <div class="card">
+      <div class="grid-form" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:12px">
+        <label>Seu nome<input id="invUser" value="${esc(usuario())}" placeholder="Quem está lendo"></label>
+        <label>Armazém onde está lendo<select id="invArm">${inv.virtual.escopo.map(a => `<option ${a === armLeitura ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+      </div>
+      <div class="row" style="margin-bottom:12px"><button class="btn primary" id="bCam">Abrir câmera</button>
+        <span class="muted small">Aponte a câmera para o QR Code. Embalagens com o mesmo QR Code: afaste a câmera entre uma e outra para somar de novo.</span></div>
+      <div id="reader"></div>
+      <div id="fb" class="fb idle"><b>Pronto para ler</b>Abra a câmera, use um leitor USB/Bluetooth ou digite abaixo.</div>
+      <label>Leitor USB/Bluetooth ou digitação (Enter para registrar)<input id="invTxt" autocomplete="off" placeholder="AM1|ET000001|…"></label>
+    </div>
+    <div>
+      <div class="card"><h2>Progresso</h2><div id="invStats"></div></div>
+      <div class="card"><h2>Últimas leituras</h2><ul class="recent" id="invRecent"></ul></div>
+      <div class="card noprint"><h2>Leituras de outros aparelhos</h2>
+        <p class="muted small" style="margin-top:0">Enquanto o login com vários usuários não está ativo, cada pessoa pode exportar as próprias leituras e enviar para quem vai encerrar o inventário. Se o mesmo arquivo for importado duas vezes, as leituras não são duplicadas.</p>
+        <div class="row"><button class="btn" id="bExpL">Exportar leituras</button><button class="btn" id="bImpL">Importar leituras</button><input type="file" id="fileL" accept=".json" hidden></div>
+      </div>
+    </div></div>`;
+  $('#invUser').onchange = e => setUsuario(e.target.value.trim());
+  $('#invArm').onchange = e => { armLeitura = e.target.value; };
+  $('#bCam').onclick = () => camOn ? pararCamera() : abrirCamera();
+  $('#invTxt').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const t = e.target.value; e.target.value = ''; if (t.trim()) registrar(t); } };
+  $('#bExpL').onclick = () => baixar(new Blob([JSON.stringify({ app: 'etiquetas-amostras', tipo: 'leituras', inventario: inv.id, exportado: new Date().toISOString(), leituras: inv.leituras }, null, 1)], { type: 'application/json' }), `Leituras_${inv.id}_${(usuario() || 'usuario').replace(/\W+/g, '_')}.json`);
+  $('#bImpL').onclick = () => $('#fileL').click();
+  $('#fileL').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.app !== 'etiquetas-amostras' || j.tipo !== 'leituras' || !Array.isArray(j.leituras)) throw new Error('arquivo não é uma exportação de leituras');
+      if (j.inventario !== inv.id && !confirm(`Estas leituras são do inventário ${j.inventario}, não do ${inv.id}. Importar mesmo assim?`)) return;
+      const ja = new Set(inv.leituras.map(idLeitura)); let n = 0, d = 0;
+      for (const l of j.leituras) { if (!l.serial || ja.has(idLeitura(l))) { d++; continue; } if (!l.id) l.id = idLeitura(l); inv.leituras.push(l); ja.add(l.id); n++; }
+      saveInv(); atualizarLeitura(); toast(`${n} leitura(s) importada(s)` + (d ? `; ${d} já estava(m) neste aparelho e foi(ram) ignorada(s).` : '.'));
+    } catch (err) { toast('Não foi possível importar: ' + err.message, true); }
+  };
+  atualizarLeitura();
+  setTimeout(() => { const t = $('#invTxt'); if (t && matchMedia('(pointer:fine)').matches) t.focus(); }, 50);
+}
+function atualizarLeitura() {
+  const inv = invAtual(); if (!inv || !$('#invStats')) return;
+  const rows = comparar(inv), comV = rows.filter(r => r.temVirtual);
+  const lidos = comV.filter(r => r.fisico > 0).length, comp = comV.filter(r => r.ok).length;
+  const kgV = round3(comV.reduce((s, r) => s + r.virtual, 0)), kgF = round3(rows.reduce((s, r) => s + r.fisico, 0));
+  $('#invStats').innerHTML = `<div class="tiles" style="grid-template-columns:1fr 1fr;margin:0">
+    <div class="tile"><div class="v">${inv.leituras.length}</div><div class="l">etiquetas lidas</div></div>
+    <div class="tile"><div class="v">${kgs(kgF)}</div><div class="l">kg lidos</div></div>
+    <div class="tile"><div class="v">${lidos}/${comV.length}</div><div class="l">lotes com leitura</div></div>
+    <div class="tile"><div class="v">${comp}</div><div class="l">lotes já completos</div></div></div>
+    <div class="muted small" style="margin-top:10px">Saldo virtual: ${kgs(kgV)} kg · ${fmtPct(pct(Math.min(kgF, kgV), kgV))} lido</div>`;
+  const meu = usuario();
+  $('#invRecent').innerHTML = inv.leituras.slice(-15).reverse().map(l => `<li data-s="${esc(idLeitura(l))}"><span><b>${esc(l.serial)}</b> · ${kgs(l.peso)} kg
+    <small>${esc(l.codigo)} · lote ${esc(l.lote)} · arm. ${esc(l.arm)} · ${esc(l.usuario)} · ${hora(l.ts)}</small></span>
+    ${l.usuario === meu ? '<button class="btn" style="padding:2px 8px;font-size:12px">Desfazer</button>' : ''}</li>`).join('') || '<li class="muted">Nenhuma leitura ainda.</li>';
+  $('#invRecent').querySelectorAll('li[data-s] button').forEach(b => b.onclick = () => {
+    const id = b.closest('li').dataset.s, alvo = inv.leituras.find(l => idLeitura(l) === id); if (!alvo) return;
+    if (confirm(`Remover esta leitura da etiqueta ${alvo.serial} (${kgs(alvo.peso)} kg, às ${hora(alvo.ts)})?`)) { inv.leituras = inv.leituras.filter(l => idLeitura(l) !== id); saveInv(); atualizarLeitura(); feedback('idle', `Leitura de ${alvo.serial} removida`, ''); }
+  });
+}
+
+function tabelaComparacao(rows, modo) {
+  const final = modo === 'final';
+  return `<div class="tblwrap ${final ? 'fin' : ''}" style="max-height:65vh"><table class="t"><thead><tr><th>Código</th><th>Produto</th><th>Lote</th><th>Arm.</th><th>Validade</th>
+    <th class="num">Virtual (kg)</th><th class="num">${final ? 'Físico' : 'Lido'} (kg)</th><th class="num">${final ? 'Diferença' : 'Falta ler'} (kg)</th><th class="num">Etiq.</th><th>Situação</th>${final ? '<th>Sugestão</th>' : ''}</tr></thead><tbody>
+    ${rows.map(r => `<tr class="${final ? (r.ok ? 'ok' : 'div') : (r.ok ? 'ok' : r.sit === 'Não lido' ? '' : 'div')}">
+      <td>${esc(r.codigo)}</td><td class="nm" title="${esc(r.nome)}">${esc(r.nome)}</td><td>${esc(r.lote)}</td><td>${esc(r.arm)}</td><td>${r.val ? br(r.val) : '—'}</td>
+      <td class="num">${kgs(r.virtual)}</td><td class="num">${kgs(r.fisico)}</td>
+      <td class="num">${final ? (r.dif > 0 ? '+' : '') + kgs(r.dif) : kgs(Math.max(0, -r.dif))}</td><td class="num">${r.etq}</td>
+      <td class="st">${final ? (r.ok ? 'Correto' : 'Divergente') : r.sit}</td>
+      ${final ? `<td class="sug">${r.sug.map(s => `<b>${esc(s.tipo)}:</b> ${esc(s.txt)}`).join('<br>')}${r.alerta ? `${r.sug.length ? '<br>' : ''}<span style="color:var(--warn)">⚠ ${esc(r.alerta)}</span>` : ''}</td>` : ''}</tr>`).join('')
+      || `<tr><td colspan="${final ? 11 : 10}" class="empty">Nada a mostrar.</td></tr>`}
+    </tbody></table></div>`;
+}
+
+function renderInvPrevia(v, inv) {
+  pararCamera(); v.dataset.view = '';
+  const rows = comparar(inv), comV = rows.filter(r => r.temVirtual);
+  const n = s => rows.filter(r => r.sit === s).length;
+  const pend = rows.filter(r => !r.ok);
+  const vis = soPend ? pend.sort((a, b) => (a.sit === 'Não lido' ? 0 : 1) - (b.sit === 'Não lido' ? 0 : 1)) : rows;
+  v.innerHTML = `<div class="card"><h2>Prévia do inventário <small>pausado · clique em Retomar para continuar lendo</small></h2>
+    <div class="tiles">
+      <div class="tile"><div class="v">${comV.length}</div><div class="l">lotes no saldo virtual</div></div>
+      <div class="tile ok"><div class="v">${n('Completo')}</div><div class="l">completos</div></div>
+      <div class="tile"><div class="v">${n('Parcial')}</div><div class="l">lidos parcialmente</div></div>
+      <div class="tile bad"><div class="v">${n('Não lido')}</div><div class="l">ainda não lidos</div></div>
+      <div class="tile"><div class="v">${n('Acima do saldo') + n('Fora do saldo')}</div><div class="l">acima ou fora do saldo</div></div>
+      <div class="tile"><div class="v">${inv.leituras.length}</div><div class="l">etiquetas lidas</div></div>
+    </div>
+    <div class="row noprint" style="margin-bottom:10px">
+      <label class="chk"><input type="checkbox" id="chkPend" ${soPend ? 'checked' : ''}> Mostrar só o que falta (${pend.length})</label>
+    </div>
+    ${tabelaComparacao(vis, 'previa')}
+  </div>`;
+  $('#chkPend').onchange = e => { soPend = e.target.checked; renderInv(); };
+}
+
+function renderInvFinal(v, inv) {
+  pararCamera(); v.dataset.view = '';
+  const rows = comparar(inv), s = resumo(rows);
+  const tipos = {}; rows.forEach(r => r.sug.forEach(x => tipos[x.tipo] = (tipos[x.tipo] || 0) + 1));
+  const vis = filtroFinal === 'div' ? rows.filter(r => !r.ok) : filtroFinal === 'ok' ? rows.filter(r => r.ok) : rows;
+  v.innerHTML = `<div class="card"><h2>Resultado final <small>encerrado em ${dataHora(inv.encerrado)} · armazéns ${inv.virtual.escopo.join(', ')} · ${inv.leituras.length} etiquetas lidas por ${[...new Set(inv.leituras.map(l => l.usuario))].map(esc).join(', ') || '—'}</small></h2>
+    <div class="tiles">
+      <div class="tile ok"><div class="v">${fmtPct(s.pOk)}</div><div class="l">estoque correto (${s.corretos} de ${s.total} itens)</div></div>
+      <div class="tile bad"><div class="v">${fmtPct(s.pDiv)}</div><div class="l">estoque divergente (${s.divergentes} itens)</div></div>
+      <div class="tile"><div class="v">${kgs(s.kgV)}</div><div class="l">kg no saldo virtual</div></div>
+      <div class="tile"><div class="v">${kgs(s.kgF)}</div><div class="l">kg contados</div></div>
+      <div class="tile"><div class="v">${fmtPct(s.acurKg)}</div><div class="l">acuracidade em kg</div></div>
+    </div>
+    <div class="bar" title="${fmtPct(s.pOk)} correto"><i style="width:${s.pOk}%"></i></div>
+    ${Object.keys(tipos).length ? `<p class="small" style="margin:0 0 12px"><b>Sugestões de correção:</b> ${Object.entries(tipos).map(([t, q]) => `${esc(t)} (${q} ${q === 1 ? 'item' : 'itens'})`).join(' · ')}</p>` : ''}
+    <div class="row noprint" style="margin-bottom:10px">
+      <div class="seg" style="margin:0">${[['todos', `Todos (${rows.length})`], ['div', `Divergentes (${s.divergentes})`], ['ok', `Corretos (${s.corretos})`]].map(([k, t]) => `<button data-f="${k}" class="${filtroFinal === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <span style="flex:1"></span>
+      <button class="btn" id="bXls">Exportar Excel</button><button class="btn" id="bPrint">Imprimir / PDF</button>
+    </div>
+    ${tabelaComparacao(vis, 'final')}
+    <p class="muted small" style="margin-bottom:0">As sugestões são automáticas e devem ser conferidas antes de lançar no sistema. "Correto" = diferença menor que 1 grama.</p>
+  </div>`;
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtroFinal = b.dataset.f; renderInv(); });
+  $('#bPrint').onclick = () => window.print();
+  $('#bXls').onclick = () => exportarInventario(inv, rows, s);
+}
+function exportarInventario(inv, rows, s) {
+  const wb = XLSX.utils.book_new();
+  const res = [['Inventário', inv.id], ['Criado em', dataHora(inv.criado)], ['Encerrado em', dataHora(inv.encerrado)], ['Planilha do saldo virtual', inv.virtual.arquivo],
+    ['Armazéns', inv.virtual.escopo.join(', ')], ['Etiquetas lidas', inv.leituras.length], ['Usuários', [...new Set(inv.leituras.map(l => l.usuario))].join(', ')], [],
+    ['Itens', s.total], ['Corretos', s.corretos], ['Divergentes', s.divergentes], ['% correto', round3(s.pOk / 100)], ['% divergente', round3(s.pDiv / 100)],
+    ['Saldo virtual (kg)', s.kgV], ['Contado (kg)', s.kgF], ['Acuracidade em kg', round3(s.acurKg / 100)]];
+  const ws0 = XLSX.utils.aoa_to_sheet(res); ws0['!cols'] = [{ wch: 26 }, { wch: 40 }];
+  ['B12', 'B13', 'B16'].forEach(c => { if (ws0[c]) ws0[c].z = '0.0%'; });
+  XLSX.utils.book_append_sheet(wb, ws0, 'Resumo');
+  const ws1 = XLSX.utils.json_to_sheet(rows.map(r => ({ 'Código': r.codigo, 'Produto': r.nome, 'Lote': r.lote, 'Armazém': r.arm, 'Validade': r.val ? br(r.val) : '',
+    'Saldo virtual (kg)': r.virtual, 'Físico (kg)': r.fisico, 'Diferença (kg)': r.dif, 'Etiquetas lidas': r.etq, 'Situação': r.ok ? 'Correto' : 'Divergente',
+    'Sugestão': r.sug.map(x => `${x.tipo}: ${x.txt}`).join(' | '), 'Alerta': r.alerta })));
+  ws1['!cols'] = [{ wch: 16 }, { wch: 32 }, { wch: 18 }, { wch: 9 }, { wch: 11 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 9 }, { wch: 11 }, { wch: 70 }, { wch: 40 }];
+  ws1['!autofilter'] = { ref: ws1['!ref'] };
+  XLSX.utils.book_append_sheet(wb, ws1, 'Comparação');
+  const ws2 = XLSX.utils.json_to_sheet(inv.leituras.map(l => ({ 'Etiqueta': l.serial, 'Código': l.codigo, 'Lote': l.lote, 'Armazém': l.arm, 'Peso (kg)': l.peso,
+    'Fabricação': br(l.fab), 'Validade': br(l.val), 'Lido por': l.usuario, 'Lido em': dataHora(l.ts) })));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Leituras');
+  XLSX.writeFile(wb, `Inventario_${inv.id}.xlsx`);
+}
+
+/* ---------- botões da barra ---------- */
+$('#bIniciar').onclick = () => {
+  const user = usuario() || (prompt('Seu nome (identifica quem criou o inventário e quem leu cada etiqueta):') || '').trim();
+  if (!user) return toast('Informe seu nome para iniciar.', true);
+  setUsuario(user);
+  const inv = { id: novoId(), criado: new Date().toISOString(), criadoPor: user, status: 'andamento', virtual: null, leituras: [] };
+  invs.push(inv); saveInv(); invSel = inv.id; virtualTmp = null; renderInv();
+  toast(`Inventário ${inv.id} criado. Agora importe a planilha do saldo virtual.`);
+};
+$('#bPausar').onclick = () => {
+  const inv = invAtual(); if (!inv) return;
+  inv.status = inv.status === 'pausado' ? 'andamento' : 'pausado'; inv.atualizado = new Date().toISOString(); saveInv(); renderInv();
+};
+$('#bEncerrar').onclick = () => {
+  const inv = invAtual(); if (!inv) return;
+  const rows = comparar(inv), faltam = rows.filter(r => r.sit === 'Não lido').length;
+  if (!confirm(`Encerrar o inventário ${inv.id}?\n\n${inv.leituras.length} etiqueta(s) lida(s)` + (faltam ? `; ${faltam} lote(s) do saldo virtual sem nenhuma leitura (serão considerados como falta).` : '.') + '\n\nDepois de encerrado, não será possível fazer novas leituras.')) return;
+  inv.status = 'encerrado'; inv.encerrado = new Date().toISOString(); filtroFinal = 'todos'; saveInv(); renderInv();
+};
+$('#bVoltar').onclick = () => { invSel = null; invModo = invs.some(i => i.status !== 'encerrado') ? 'andamento' : 'novo'; renderInv(); };
+
+/* ================= início ================= */
+if (!window.XLSX || !window.docx || !window.qrcode) {
+  document.querySelector('main').insertAdjacentHTML('afterbegin', '<div class="card note">Não foi possível carregar os componentes. Verifique a conexão com a internet e recarregue a página.</div>');
+} else {
+  // Versões anteriores importavam a planilha direto para a lista de impressão.
+  // Ao abrir esta versão, esses itens vão para o banco de dados e a lista é esvaziada.
+  const K_UI = 'amostras_versao_ui';
+  let verUI = 0; try { verUI = Number(localStorage.getItem(K_UI) || 0); } catch (e) {}
+  if (verUI < 4) {
+    if (pend.length) {
+      let n = 0;
+      for (const it of pend) if (String(it.codigo || '').trim() && String(it.lote || '').trim()) { upsertBase({ ...it, fab: it.fab || null, val: it.val || null }, 'planilha'); n++; }
+      pend = []; save(); saveBase();
+      setTimeout(() => toast(`Os ${n} item(ns) que estavam na lista de impressão (importados pela versão anterior) foram movidos para o banco de dados.`), 300);
+    }
+    try { localStorage.setItem(K_UI, '4'); } catch (e) {}
+  }
+  renderBase(); renderSheets(); renderPend();
+}
+</script>
+</body>
+</html>
