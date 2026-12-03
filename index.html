@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d2321">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Amostras">
 <title>Etiquetas de Amostras</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js"></script>
@@ -66,7 +73,8 @@
   /* prévia */
   .prev{width:100%;aspect-ratio:2/1;border:1px dashed #b9c1bd;border-radius:6px;background:#fff;display:flex;gap:10px;align-items:center;padding:10px 12px;overflow:hidden}
   .prev .qr{flex:0 0 20%;max-width:20%}
-  .prev{gap:8px}
+  .prev{gap:8px;position:relative;padding-top:24px}
+  .prev .lg{position:absolute;top:8px;right:10px;width:37%;height:auto}
   .prev .qr svg{width:100%;height:auto;display:block}
   .prev .tx{font:11px/1.35 Arial,sans-serif;min-width:0}
   .prev .tx b.n{display:block;font-size:13px;margin-bottom:3px;white-space:normal}
@@ -96,6 +104,8 @@
   input.invalido{border-color:var(--danger);background:var(--danger-soft)}
   .nstat{font-size:12.5px;color:#cfd6d3;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .nstat:empty{display:none}
+  .leitor .so-admin{display:none!important}
+  .nstat .papel{background:#ffffff22;border-radius:99px;padding:1px 8px}
   .nstat .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#4cc38a}
   .nstat .dot.off{background:#f0b429}
   .nstat button{font:inherit;font-size:12px;background:transparent;color:#cfd6d3;border:1px solid #ffffff33;border-radius:6px;padding:2px 8px;cursor:pointer}
@@ -236,7 +246,7 @@
             <div class="stat" id="sumEtq">0 etiquetas</div>
             <div class="muted" id="sumFolhas" style="margin-bottom:12px">0 folhas</div>
             <label class="chk"><input type="checkbox" id="chkGuia"> Imprimir contorno (teste de alinhamento)</label>
-            <button class="btn" type="button" id="btnTeste" style="margin-top:8px;font-size:13px">Baixar folha de teste em vermelho</button>
+            <button class="btn" type="button" id="btnTeste" style="margin-top:8px;font-size:13px">Baixar folha de teste</button>
             <div style="margin-top:14px"><button class="btn primary" id="btnGerar">Gerar etiquetas e baixar Word</button></div>
             <p class="muted" style="font-size:12.5px;margin:10px 0 0">No Word, imprima em <b>tamanho real / 100%</b>, papel <b>Carta</b>, sem "ajustar à página".</p>
           </div>
@@ -312,10 +322,19 @@
         <input type="file" id="fileBackup" accept=".json" hidden>
       </div>
       <p class="muted" id="dadosInfo" style="margin-top:12px;font-size:13.5px"></p>
+      <div id="migrarBox"></div>
     </div>
     <div class="card">
       <h2>Conexão on-line (inventário em vários aparelhos)</h2>
       <div id="nuvemBox"></div>
+    </div>
+    <div class="card">
+      <h2>Instalar como aplicativo</h2>
+      <div id="instalarBox"></div>
+    </div>
+    <div class="card" id="cardUsuarios" hidden>
+      <h2>Usuários e registro de ações</h2>
+      <div id="usuariosBox"></div>
     </div>
     <div class="card">
       <h2>Conteúdo do QR Code</h2>
@@ -344,7 +363,8 @@ let pend = load(K_PEND, []);
 let startPos = 1;
 const selected = new Set();
 function save() {
-  try { localStorage.setItem(K_DB, JSON.stringify(db)); localStorage.setItem(K_PEND, JSON.stringify(pend)); }
+  // com a conexão on-line (versão 2), o histórico fica no banco; aqui só a lista de impressão
+  try { if (!cadNuvem()) localStorage.setItem(K_DB, JSON.stringify(db)); localStorage.setItem(K_PEND, JSON.stringify(pend)); }
   catch (e) { toast('Não foi possível salvar no navegador: ' + e.message, true); }
 }
 
@@ -444,6 +464,10 @@ function geometria(f = folha) {
   return { ...MODELO, top, left, right, labelW: Math.min(MODELO.cols[0], MODELO.cols[2]), labelH: MODELO.linhaH,
     wMM: tw2mm(MODELO.cols[2]), hMM: tw2mm(MODELO.linhaH) };
 }
+// Logo da Wenda (canto superior direito da etiqueta). Proporção largura/altura = 11,25.
+const LOGO_PNG = 'data:image/png;base64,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';
+const LOGO_MM = 38;                                   // largura do logo na etiqueta
+const logoBytes = () => Uint8Array.from(atob(LOGO_PNG.split(',')[1]), c => c.charCodeAt(0));
 // vermelho = folha de teste de alinhamento: contorno contínuo, texto e QR Code em vermelho
 async function gerarDocx(labels, inicio, guias, vermelho = false) {
   const D = docx, G = geometria();
@@ -466,12 +490,22 @@ async function gerarDocx(labels, inicio, guias, vermelho = false) {
   // Conteúdo da etiqueta: [espaço 3 mm][QR][texto][espaço 2 mm]. Sem margens internas na tabela externa,
   // para o Word não deslocar a tabela (a causa do desalinhamento anterior).
   const padL = mm2tw(3), padR = mm2tw(2), qrCol = mm2tw(folha.qr + 1.5);
+  // Etiqueta = 2 linhas: [logo no canto superior direito] e, abaixo, [QR | dados] centralizados no espaço que sobra.
+  const LOGO = logoBytes(), logoPx = LOGO_MM / 25.4 * 96;
+  const linhaLogo = mm2tw(7), linhaDados = G.linhaH - linhaLogo - 80;   // 80 twips de folga para o parágrafo obrigatório
   const labelCell = (l, img, colW) => {
     const txtCol = Math.max(1000, colW - 2 * G.celMar - padL - padR - qrCol);
     const inner = new D.Table({
       width: { size: padL + qrCol + txtCol + padR, type: D.WidthType.DXA }, columnWidths: [padL, qrCol, txtCol, padR],
       layout: D.TableLayoutType.FIXED, borders: tblNone, margins: zero, indent: { size: 0, type: D.WidthType.DXA },
-      rows: [new D.TableRow({ children: [
+      rows: [new D.TableRow({ height: { value: linhaLogo, rule: D.HeightRule.EXACT }, children: [
+        new D.TableCell({ width: { size: padL, type: D.WidthType.DXA }, borders: cellB(none), margins: zero, children: [tiny()] }),
+        new D.TableCell({ width: { size: qrCol, type: D.WidthType.DXA }, borders: cellB(none), margins: zero, children: [tiny()] }),
+        new D.TableCell({ width: { size: txtCol, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.BOTTOM, borders: cellB(none), margins: zero,
+          children: [new D.Paragraph({ alignment: D.AlignmentType.RIGHT, spacing: { before: 0, after: 0 },
+            children: [new D.ImageRun({ type: 'png', data: LOGO, transformation: { width: logoPx, height: logoPx / 11.25 } })] })] }),
+        new D.TableCell({ width: { size: padR, type: D.WidthType.DXA }, borders: cellB(none), margins: zero, children: [tiny()] }),
+      ] }), new D.TableRow({ height: { value: linhaDados, rule: D.HeightRule.EXACT }, children: [
         new D.TableCell({ width: { size: padL, type: D.WidthType.DXA }, borders: cellB(none), margins: zero, children: [tiny()] }),
         new D.TableCell({ width: { size: qrCol, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, borders: cellB(none), margins: zero,
           children: [new D.Paragraph({ spacing: { before: 0, after: 0 }, children: [new D.ImageRun({ type: 'png', data: img, transformation: { width: qrPx, height: qrPx } })] })] }),
@@ -493,7 +527,7 @@ async function gerarDocx(labels, inicio, guias, vermelho = false) {
   };
   // células externas herdam a margem de 15 twips da tabela, como no arquivo modelo
   const cell = (l, img, colW) => new D.TableCell({
-    width: { size: colW, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER,
+    width: { size: colW, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.TOP,
     borders: cellB(guias || vermelho ? dot : none),
     children: l ? labelCell(l, img, colW) : [tiny()],
   });
@@ -512,8 +546,9 @@ async function gerarDocx(labels, inicio, guias, vermelho = false) {
         children: [cell(a && a.l, a && a.img, C[0]), gapCell(C[1]), cell(b && b.l, b && b.img, C[2]), gapCell(C[3])] }));
     }
     sections.push({
-      properties: { page: { size: { width: G.pagW, height: G.pagH, code: G.codigo }, margin: { top: G.top, bottom: G.bottom, left: G.left, right: G.right, header: 0, footer: 0, gutter: 0 } } },
-      children: [new D.Table({ rows, width: { size: C.reduce((x, y) => x + y, 0), type: D.WidthType.DXA }, columnWidths: C,
+      properties: { page: { size: { width: G.pagW, height: G.pagH, code: G.codigo }, margin: { top: Math.max(0, G.top - 20), bottom: G.bottom, left: G.left, right: G.right, header: 0, footer: 0, gutter: 0 } } },
+      // parágrafo de 1 pt antes da tabela (descontado da margem superior): sem ele, alguns programas não mostram a 1ª imagem da página
+      children: [tiny(), new D.Table({ rows, width: { size: C.reduce((x, y) => x + y, 0), type: D.WidthType.DXA }, columnWidths: C,
         layout: D.TableLayoutType.FIXED, borders: tblNone, margins: { top: 0, bottom: 0, left: G.celMar, right: G.celMar }, indent: { size: G.recuo, type: D.WidthType.DXA } }), tiny()],
     });
   }
@@ -567,7 +602,7 @@ function lerPlanilha(buf) {
 /* ---------- banco de dados de produtos/lotes ---------- */
 const K_BASE = 'amostras_base_v1';
 let base = load(K_BASE, { itens: [], arquivo: '', atualizado: null });
-const saveBase = () => { try { localStorage.setItem(K_BASE, JSON.stringify(base)); } catch (e) { toast('Não foi possível salvar o banco de dados no navegador: ' + e.message, true); } };
+const saveBase = () => { if (cadNuvem()) return; try { localStorage.setItem(K_BASE, JSON.stringify(base)); } catch (e) { toast('Não foi possível salvar o banco de dados no navegador: ' + e.message, true); } };
 const chaveBase = (c, l) => normKey(c) + '¦' + normKey(l);
 function upsertBase(it, origem) {
   const k = chaveBase(it.codigo, it.lote), ex = base.itens.find(b => chaveBase(b.codigo, b.lote) === k);
@@ -588,7 +623,7 @@ async function importar(file) {
     const falta = CAMPOS.filter(c => !(c in map));
     if (falta.length) return toast('Colunas não encontradas: ' + falta.map(c => NOMES[c]).join(', '), true);
     let novos = 0, atual = 0, ruins = [];
-    const vistos = new Set();
+    const vistos = new Set(), regs = [];
     for (let r = hi + 1; r < rows.length; r++) {
       const row = rows[r];
       if (row.every(c => String(c).trim() === '')) continue;
@@ -600,10 +635,14 @@ async function importar(file) {
       const k = chaveBase(it.codigo, it.lote);
       if (vistos.has(k)) continue;            // mesmo produto+lote em outro armazém
       vistos.add(k);
-      upsertBase(it, 'planilha') === 'new' ? novos++ : atual++;
+      regs.push(it);
     }
-    base.arquivo = file.name; base.atualizado = new Date().toISOString();
-    saveBase(); renderBase();
+    let r;
+    try { r = await salvarLotes(regs, 'planilha'); } catch (e) { return toast('O banco de lotes não foi atualizado: ' + msgErro(e), true); }
+    novos = r.novos; atual = r.atual;
+    if (cadNuvem()) registrarAcao('Importou banco de lotes', file.name, { novos, atualizados: atual });
+    else { base.arquivo = file.name; base.atualizado = new Date().toISOString(); saveBase(); }
+    renderBase();
     let msg = `Banco de dados atualizado com "${file.name}": ${novos} lote(s) novo(s), ${atual} atualizado(s). Total: ${base.itens.length}.`;
     if (ruins.length) msg += `\n${ruins.length} linha(s) ignorada(s):\n` + ruins.slice(0, 5).join('\n') + (ruins.length > 5 ? '\n…' : '');
     toast(msg, ruins.length > 0);
@@ -613,6 +652,7 @@ function renderBase() {
   $('#baseInfo').innerHTML = base.itens.length
     ? `<b style="color:var(--ink)">${base.itens.length} lote(s)</b> cadastrados · última importação: ${base.atualizado ? new Date(base.atualizado).toLocaleString('pt-BR') : '—'}${base.arquivo ? ' (' + esc(base.arquivo) + ')' : ''}`
     : 'Banco vazio. Importe a planilha com Código do produto, Nome do produto, Lote, Data de fabricação e Data de validade.';
+  if (cadNuvem() && base.itens.length) $('#baseInfo').innerHTML = `<b style="color:var(--ink)">${base.itens.length} lote(s)</b> no banco on-line · última atualização: ${base.atualizado ? new Date(base.atualizado).toLocaleString('pt-BR') : '—'}`;
   const lotes = [...new Set(base.itens.map(b => b.lote))].sort();
   $('#dlLotes').innerHTML = lotes.map(l => `<option value="${esc(l)}">`).join('');
 }
@@ -708,7 +748,7 @@ function renderResumo() {
   $('#btnGerar').disabled = !n;
 }
 function previewHTML(l) {
-  return `<div class="prev"><div class="qr">${qrSvg(l.qr || payload(l))}</div><div class="tx">
+  return `<div class="prev"><img class="lg" src="${LOGO_PNG}" alt="Wenda Ingredients"><div class="qr">${qrSvg(l.qr || payload(l))}</div><div class="tx">
     <b class="n">${esc(l.nome)}</b><b>Código:</b> ${esc(l.codigo)}<br><b>Lote:</b> ${esc(l.lote)}<br>
     <b>Fabricação:</b> ${br(l.fab)}<br><b>Validade:</b> ${br(l.val)}<br><b>${ROTULO_QTD[unidadeDe(l.nome)]}:</b> <b>${fmtQ(l.peso, unidadeDe(l.nome))}</b>
     <div class="s">${esc(l.serial)}</div></div></div>`;
@@ -750,12 +790,19 @@ function abrirQR(l) {
   $('#dlgQR').showModal();
 }
 function renderDados() {
-  $('#notaDados').innerHTML = modoNuvem()
+  $('#notaDados').innerHTML = cadNuvem()
+    ? 'O <b>banco de lotes</b>, o <b>histórico de etiquetas</b> e os <b>inventários</b> ficam no banco on-line, compartilhados entre os aparelhos conectados. Neste navegador ficam só a lista "Etiquetas a imprimir" e as configurações de impressão.'
+    : modoNuvem() && nuvem.v1
+    ? '<b>O banco on-line ainda está na versão 1</b>: só os inventários são compartilhados. Para levar também o banco de lotes, o histórico de etiquetas e os perfis de acesso, rode no Supabase o novo arquivo <b>supabase_configuracao.sql</b> (SQL Editor › New query › Run) e recarregue esta página.'
+    : modoNuvem()
     ? 'Os <b>inventários</b> ficam no banco on-line e são compartilhados entre os aparelhos conectados. O banco de lotes e o histórico de etiquetas continuam salvos <b>neste navegador, neste computador</b>: faça backup com frequência.'
     : 'O banco de dados de lotes, o histórico de etiquetas e os inventários ficam salvos <b>neste navegador, neste computador</b>. Faça backup com frequência. Para continuar um inventário no celular, ative a conexão on-line abaixo.';
   renderNuvemCard();
   let bytes = 0; try { bytes = ((localStorage.getItem(K_DB) || '').length + (localStorage.getItem(K_INV) || '').length + (localStorage.getItem(K_BASE) || '').length) * 2; } catch (e) {}
-  $('#dadosInfo').textContent = `${base.itens.length} lote(s) no banco de dados · ${db.labels.length} etiqueta(s) no histórico · próximo número: ET${String(db.seq + 1).padStart(6, '0')} · ${invs.length} inventário(s) · ocupando ~${(bytes / 1024).toFixed(0)} KB no navegador.`;
+  $('#dadosInfo').textContent = cadNuvem()
+    ? `${base.itens.length} lote(s) e ${db.labels.length} etiqueta(s) no banco on-line · última etiqueta: ${db.seq ? 'ET' + String(db.seq).padStart(6, '0') : '—'} · ${invs.length} inventário(s).`
+    : `${base.itens.length} lote(s) no banco de dados · ${db.labels.length} etiqueta(s) no histórico · próximo número: ET${String(db.seq + 1).padStart(6, '0')} · ${invs.length} inventário(s) · ocupando ~${(bytes / 1024).toFixed(0)} KB no navegador.`;
+  renderMigrar(); renderUsuarios(); renderInstalar();
 }
 
 /* ================= ações ================= */
@@ -765,6 +812,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   try { localStorage.setItem('amostras_aba', abaAtual); } catch (e) {}
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
+  if ((b.dataset.tab === 'gerar' || b.dataset.tab === 'historico') && cadNuvem()) carregarCadastros();
   if (b.dataset.tab === 'historico') renderHist();
   if (b.dataset.tab === 'inventario') { renderInv(); sincronizarTela(); } else pararCamera();
   if (b.dataset.tab === 'dados') renderDados();
@@ -801,7 +849,7 @@ $('#fManual').addEventListener('input', ev => ev.target.classList.remove('invali
 $('#fManual').nome.addEventListener('input', atualizarRotuloQtd);
 $('#btnNovo').onclick = () => { const f = $('#fManual'); f.reset(); atualizarRotuloQtd(); ultimaBusca = null; f.qtd.value = 1; $('#buscaMsg').textContent = 'Digite o lote para buscar no banco de dados.'; f.lote.focus(); };
 $('#btnLimpar').onclick = () => { if (pend.length && confirm('Remover todos os itens da lista? (O histórico não é afetado.)')) { pend = []; save(); renderPend(); } };
-$('#fManual').onsubmit = e => {
+$('#fManual').onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(e.target);
   const it = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), codigo: f.get('codigo').trim(), nome: f.get('nome').trim(), lote: f.get('lote').trim(),
@@ -827,16 +875,19 @@ $('#fManual').onsubmit = e => {
   const err = validar(it);
   if (err.length) return toast('Verifique: ' + err.join(', '), true);
   const cadastrou = !base.itens.some(b => chaveBase(b.codigo, b.lote) === chaveBase(it.codigo, it.lote));
-  if (cadastrou) { upsertBase(it, 'manual'); saveBase(); renderBase(); }
+  if (cadastrou) {
+    try { await salvarLotes([it], 'manual'); if (cadNuvem()) registrarAcao('Cadastrou lote', `${it.codigo} · ${it.lote}`, null); }
+    catch (e2) { return toast('O lote não foi cadastrado no banco on-line: ' + msgErro(e2), true); }
+  }
   pend.push(it); save(); renderPend();
   e.target.reset(); atualizarRotuloQtd(); e.target.qtd.value = 1; ultimaBusca = null; $('#buscaMsg').textContent = 'Digite o lote para buscar no banco de dados.'; e.target.lote.focus();
   toast(`${it.qtd} etiqueta(s) de ${it.codigo} · lote ${it.lote} adicionada(s) à impressão.` + (cadastrou ? '\nLote cadastrado no banco de dados.' : ''));
 };
 $('#btnTeste').onclick = async () => {
-  // 10 etiquetas de exemplo, em vermelho, sem gastar números de etiqueta nem entrar no histórico
+  // 10 etiquetas de exemplo com contorno, sem gastar números de etiqueta nem entrar no histórico
   const ex = pend.find(it => !validar(it).length) || { codigo: '0101-001-701', nome: 'ETIQUETA DE TESTE', lote: 'TESTE-01', fab: '2026-01-01', val: '2027-01-01', peso: 1 };
   const labels = Array.from({ length: 10 }, (_, i) => { const l = { ...ex, serial: 'TESTE' + String(i + 1).padStart(2, '0') }; l.qr = payload(l); return l; });
-  try { baixar(await gerarDocx(labels, 1, true, true), 'Teste_alinhamento_vermelho.docx'); toast('Folha de teste baixada. Imprima em tamanho real (100%) numa folha comum e sobreponha à folha de etiquetas.'); }
+  try { baixar(await gerarDocx(labels, 1, true, false), 'Teste_alinhamento.docx'); toast('Folha de teste baixada. Imprima em tamanho real (100%) numa folha comum e sobreponha à folha de etiquetas.'); }
   catch (e) { console.error(e); toast('Erro ao gerar o Word: ' + e.message, true); }
 };
 $('#btnGerar').onclick = async () => {
@@ -844,26 +895,40 @@ $('#btnGerar').onclick = async () => {
   if (ruins.length) return toast(`Corrija ou remova os ${ruins.length} item(ns) em vermelho antes de gerar.`, true);
   const btn = $('#btnGerar'); btn.disabled = true; btn.textContent = 'Gerando…';
   try {
-    const agora = new Date().toISOString(); let seq = db.seq; const novos = [];
+    const agora = new Date().toISOString(), total = pend.reduce((t, it) => t + it.qtd, 0); let seq = db.seq; const novos = [];
+    if (cadNuvem()) {
+      // o banco reserva a numeração: dois computadores nunca geram o mesmo número
+      const { data, error } = await nuvem.sb.rpc('reservar_etiquetas', { qtd: total });
+      if (error) throw new Error('não foi possível reservar a numeração no banco on-line (' + msgErro(error) + ').');
+      seq = Number(data) - 1;
+    }
     for (const it of pend) for (let i = 0; i < it.qtd; i++) {
       seq++;
-      const l = { serial: 'ET' + String(seq).padStart(6, '0'), codigo: it.codigo, nome: it.nome, lote: it.lote, fab: it.fab, val: it.val, peso: it.peso, criado: agora };
+      const l = { serial: 'ET' + String(seq).padStart(6, '0'), numero: seq, codigo: it.codigo, nome: it.nome, lote: it.lote, fab: it.fab, val: it.val, peso: it.peso,
+        un: unidadeDe(it.nome), criado: agora, criadoPor: usuario() || (nuvem.user && nuvem.user.email) || '' };
       l.qr = payload(l); novos.push(l);
+    }
+    if (cadNuvem()) {
+      try { await salvarEtiquetas(novos); }
+      catch (e2) { throw new Error('as etiquetas não foram salvas no banco on-line (' + msgErro(e2) + '). Nada foi gerado; tente de novo.'); }
+      registrarAcao('Gerou etiquetas', `${novos[0].serial} a ${novos[novos.length - 1].serial}`, { quantidade: novos.length, lotes: [...new Set(novos.map(l => l.lote))] });
     }
     const blob = await gerarDocx(novos, startPos, $('#chkGuia').checked);
     baixar(blob, `Etiquetas_${carimbo()}.docx`);
-    db.seq = seq; db.labels.push(...novos); pend = [];
+    db.seq = Math.max(db.seq, seq); db.labels.push(...novos); pend = [];
     const usados = (startPos - 1 + novos.length) % 10; startPos = usados ? usados + 1 : 1;
     save(); renderPend(); renderSheets(); renderResumo();
     toast(`${novos.length} etiqueta(s) gerada(s): ${novos[0].serial} a ${novos[novos.length - 1].serial}.` + (startPos > 1 ? `\nA última folha ficou com sobra; a próxima impressão já começa na posição ${startPos}.` : ''));
-  } catch (e) { console.error(e); toast('Erro ao gerar o Word: ' + e.message, true); }
+  } catch (e) { console.error(e); toast('Erro: ' + e.message, true); }
   finally { btn.textContent = 'Gerar etiquetas e baixar Word'; renderResumo(); }
 };
 $('#busca').oninput = renderHist;
 $('#btnSelTodas').onclick = () => { filtrados().slice(0, 500).forEach(l => selected.add(l.serial)); renderHist(); };
 $('#btnReimp').onclick = async () => {
   const ls = db.labels.filter(l => selected.has(l.serial));
-  try { baixar(await gerarDocx(ls, startPos, false), `Reimpressao_${carimbo()}.docx`); toast(`${ls.length} etiqueta(s) enviada(s) para o Word.`); selected.clear(); renderHist(); }
+  try { baixar(await gerarDocx(ls, startPos, false), `Reimpressao_${carimbo()}.docx`); toast(`${ls.length} etiqueta(s) enviada(s) para o Word.`);
+    registrarAcao('Reimprimiu etiquetas', ls.length === 1 ? ls[0].serial : `${ls.length} etiquetas`, { etiquetas: ls.slice(0, 50).map(l => l.serial) });
+    selected.clear(); renderHist(); }
   catch (e) { console.error(e); toast('Erro ao gerar o Word: ' + e.message, true); }
 };
 $('#btnExpHist').onclick = () => {
@@ -878,6 +943,13 @@ $('#fileBackup').onchange = async e => {
   try {
     const j = JSON.parse(await f.text());
     if (j.app !== 'etiquetas-amostras' || !j.db || !Array.isArray(j.db.labels)) throw new Error('arquivo não é um backup deste sistema');
+    if (cadNuvem()) {
+      const nl = (j.base && j.base.itens || []).length;
+      if (!confirm(`Enviar para o banco on-line os ${nl} lote(s) e ${j.db.labels.length} etiqueta(s) deste backup? Lotes iguais são atualizados; etiquetas que já existem no banco não são alteradas.`)) return;
+      const r = await enviarDadosLocais(j.base, j.db);
+      if (Array.isArray(j.pend) && j.pend.length && !pend.length) { pend = j.pend; save(); renderPend(); }
+      return toast(`Backup enviado ao banco on-line: ${r.lotes} lote(s) e ${r.etiquetas} etiqueta(s).` + (r.conflitos.length ? `\nAtenção: ${r.conflitos.length} número(s) de etiqueta já existiam no banco com outro produto/lote e foram mantidos como estavam (${r.conflitos.slice(0, 5).map(l => l.serial).join(', ')}).` : ''), r.conflitos.length > 0);
+    }
     if (!confirm(`Restaurar ${j.db.labels.length} etiqueta(s)${Array.isArray(j.invs) ? ` e ${j.invs.length} inventário(s)` : ''} de ${new Date(j.exportado).toLocaleString('pt-BR')}? Os dados atuais deste navegador serão substituídos.`)) return;
     db = j.db; pend = j.pend || []; if (Array.isArray(j.invs) && !modoNuvem()) { invs = j.invs; invSel = null; saveInv(); }
     if (j.base && Array.isArray(j.base.itens)) { base = j.base; saveBase(); renderBase(); }
@@ -1080,14 +1152,15 @@ function renderInv() {
   try { localStorage.setItem('amostras_inv_aberto', invSel || ''); } catch (e) {}
   // barra de controle
   $('#invTitulo').textContent = inv ? inv.id : (invModo === 'novo' ? novoId() : '—');
-  $('#invStatus').innerHTML = inv ? `<span class="badge ${inv.status}">${STATUS[inv.status]}</span> <span class="muted small">criado em ${dataHora(inv.criado)}${inv.criadoPor ? ' por ' + esc(inv.criadoPor) : ''}</span>`
+  $('#invStatus').innerHTML = inv ? `<span class="badge ${inv.status}">${STATUS[inv.status]}</span>${recDe(inv) ? ` <span class="badge">recontagem de ${esc(recDe(inv))}</span>` : ''} <span class="muted small">criado em ${dataHora(inv.criado)}${inv.criadoPor ? ' por ' + esc(inv.criadoPor) : ''}</span>`
     : `<span class="muted small">${invModo === 'novo' ? 'Próximo ID (será criado ao clicar em Iniciar)' : 'Escolha um inventário abaixo'}</span>`;
-  const temVirt = inv && inv.virtual;
-  $('#bIniciar').disabled = !!inv || invModo !== 'novo';
+  const temVirt = inv && inv.virtual, adm = ehAdmin();
+  $('#bIniciar').disabled = !!inv || invModo !== 'novo' || !adm;
   $('#bPausar').disabled = !inv || !temVirt || inv.status === 'encerrado';
+  ['#bIniciar', '#bEncerrar'].forEach(b => { $(b).title = adm ? '' : 'Apenas administradores'; });
   $('#bPausar').textContent = inv && inv.status === 'pausado' ? 'Retomar' : 'Pausar';
   $('#bPausar').classList.toggle('primary', !!(inv && inv.status === 'pausado'));
-  $('#bEncerrar').disabled = !inv || !temVirt || inv.status === 'encerrado';
+  $('#bEncerrar').disabled = !inv || !temVirt || inv.status === 'encerrado' || !adm;
   $('#bVoltar').parentElement.style.display = inv ? '' : 'none';
 
   const v = $('#invView');
@@ -1105,26 +1178,29 @@ function renderInvLista(v) {
   pararCamera();
   const abertos = invs.filter(i => i.status !== 'encerrado').sort((a, b) => b.criado.localeCompare(a.criado));
   const fechados = invs.filter(i => i.status === 'encerrado').sort((a, b) => b.criado.localeCompare(a.criado));
-  const linha = (i, acao) => `<tr data-id="${esc(i.id)}"><td><b>${esc(i.id)}</b></td><td><span class="badge ${i.status}">${STATUS[i.status]}</span></td>
+  const linha = (i, acao) => `<tr data-id="${esc(i.id)}"><td><b>${esc(i.id)}</b>${recDe(i) ? `<br><span class="muted small">recontagem de ${esc(recDe(i))}</span>` : ''}</td><td><span class="badge ${i.status}">${STATUS[i.status]}</span></td>
     <td>${dataHora(i.criado)}</td><td class="num">${nLeituras(i)}</td><td>${usuariosInv(i).map(esc).join(', ') || '—'}</td>
     <td>${escopoInv(i) ? 'Arm. ' + escopoInv(i).join(', ') : '<span class="muted">sem saldo virtual</span>'}</td>
-    <td><button class="btn primary" data-open style="padding:4px 12px">${acao}</button> <button class="btn danger" data-del style="padding:4px 10px">Excluir</button></td></tr>`;
+    <td><button class="btn primary" data-open style="padding:4px 12px">${acao}</button>${ehAdmin() ? ' <button class="btn danger" data-del style="padding:4px 10px">Excluir</button>' : ''}</td></tr>`;
   const thead = '<thead><tr><th>ID</th><th>Situação</th><th>Criado em</th><th class="num">Etiquetas lidas</th><th>Quem leu</th><th>Armazéns</th><th></th></tr></thead>';
   v.innerHTML = `<div class="card">
       <div class="seg"><button data-m="novo" class="${invModo === 'novo' ? 'on' : ''}">Novo inventário</button><button data-m="andamento" class="${invModo === 'andamento' ? 'on' : ''}">Inventário em andamento (${abertos.length})</button></div>
       ${invModo === 'novo'
-        ? `<p style="margin:0">Clique em <b>Iniciar</b> para criar o inventário <b>${novoId()}</b>. Em seguida você importa a planilha do saldo virtual e começa a ler as etiquetas.</p>`
+        ? (ehAdmin() ? `<p style="margin:0">Clique em <b>Iniciar</b> para criar o inventário <b>${novoId()}</b>. Em seguida você importa a planilha do saldo virtual e começa a ler as etiquetas.</p>`
+          : '<p style="margin:0">Apenas administradores iniciam inventários. Escolha <b>Inventário em andamento</b> para participar da leitura.</p>')
         : abertos.length ? `<div class="tblwrap"><table class="t">${thead}<tbody>${abertos.map(i => linha(i, 'Continuar')).join('')}</tbody></table></div>`
           : '<div class="empty tblwrap">Nenhum inventário em andamento.</div>'}
     </div>
     <div class="card"><h2>Inventários encerrados</h2>
       ${fechados.length ? `<div class="tblwrap"><table class="t">${thead}<tbody>${fechados.map(i => linha(i, 'Ver resultado')).join('')}</tbody></table></div>` : '<div class="empty tblwrap">Nenhum inventário encerrado ainda.</div>'}
-    </div>`;
+    </div>
+    ${fechados.some(i => !recDe(i)) ? `<div class="card"><h2>Histórico de acuracidade <small>% de itens corretos em cada inventário encerrado (recontagens não entram)</small></h2><div id="histAcurBox"><div class="empty">Carregando…</div></div></div>` : ''}`;
+  renderHistoricoAcuracidade();
   v.querySelectorAll('.seg button').forEach(b => b.onclick = () => { invModo = b.dataset.m; renderInv(); });
   v.querySelectorAll('tr[data-id]').forEach(tr => {
     const id = tr.dataset.id;
     tr.querySelector('[data-open]').onclick = async () => { invSel = id; if (modoNuvem()) { $('#invView').innerHTML = '<div class="card empty">Carregando…</div>'; await atualizarDaNuvem(); } renderInv(); };
-    tr.querySelector('[data-del]').onclick = () => {
+    const del = tr.querySelector('[data-del]'); if (del) del.onclick = () => {
       const i = invs.find(x => x.id === id);
       if (confirm(`Excluir o inventário ${id}${nLeituras(i) ? ` e suas ${nLeituras(i)} leituras` : ''}? Esta ação não pode ser desfeita.`)) invExcluir(id).then(() => renderInv());
     };
@@ -1297,12 +1373,141 @@ function renderInvPrevia(v, inv) {
   $('#chkPend').onchange = e => { soPend = e.target.checked; renderInv(); };
 }
 
+/* ---------- recontagem, validade e histórico de acuracidade ---------- */
+const recDe = inv => (inv.virtual && inv.virtual.recontagemDe) || inv.recDe || (inv.resumo && inv.resumo.recontagemDe) || null;
+// acuracidade do inventário, no total e por armazém (gravada no resumo ao encerrar)
+function resumoAcuracidade(rows) {
+  const por = {};
+  rows.forEach(r => { const a = por[r.arm] || (por[r.arm] = { itens: 0, corretos: 0 }); a.itens++; if (r.ok) a.corretos++; });
+  Object.values(por).forEach(a => { a.pOk = round3(pct(a.corretos, a.itens)); });
+  const total = { itens: rows.length, corretos: rows.filter(r => r.ok).length };
+  total.pOk = round3(pct(total.corretos, total.itens));
+  return { total, porArmazem: por };
+}
+// lotes vencidos e a vencer em até 30 dias, a partir da data de encerramento
+function situacaoValidade(rows, dataRef) {
+  const ref = new Date(dataRef || Date.now()); ref.setHours(0, 0, 0, 0);
+  const dia = 864e5, out = { vencidos: [], aVencer: [] };
+  rows.filter(r => r.val && (r.fisico > 0 || r.virtual > 0)).forEach(r => {
+    const [y, m, d] = r.val.split('-').map(Number), dias = Math.round((new Date(y, m - 1, d) - ref) / dia);
+    if (dias < 0) out.vencidos.push({ ...r, dias });
+    else if (dias <= 30) out.aVencer.push({ ...r, dias });
+  });
+  out.vencidos.sort((a, b) => a.dias - b.dias); out.aVencer.sort((a, b) => a.dias - b.dias);
+  return out;
+}
+function htmlValidade(val, dataRef) {
+  const n = val.vencidos.length + val.aVencer.length;
+  if (!n) return `<div class="card"><h2>Validade <small>base: ${new Date(dataRef).toLocaleDateString('pt-BR')}</small></h2><p class="muted small" style="margin:0">Nenhum lote vencido ou com vencimento nos próximos 30 dias.</p></div>`;
+  const linha = r => `<tr class="${r.dias < 0 ? 'div' : ''}"><td class="st">${r.dias < 0 ? `Vencido há ${-r.dias} dia(s)` : r.dias === 0 ? 'Vence hoje' : `Vence em ${r.dias} dia(s)`}</td>
+    <td>${esc(r.codigo)}</td><td class="nm" title="${esc(r.nome)}">${esc(r.nome)}</td><td>${esc(r.lote)}</td><td>${esc(r.arm)}</td><td>${br(r.val)}</td>
+    <td class="num">${fmtQ(r.fisico, r.un)}</td><td class="num">${fmtQ(r.virtual, r.un)}</td></tr>`;
+  return `<div class="card"><h2>Validade <small>base: ${new Date(dataRef).toLocaleDateString('pt-BR')} · ${val.vencidos.length} vencido(s) · ${val.aVencer.length} a vencer em até 30 dias</small></h2>
+    <div class="tblwrap"><table class="t"><thead><tr><th>Situação</th><th>Código</th><th>Produto</th><th>Lote</th><th>Arm.</th><th>Validade</th><th class="num">Físico</th><th class="num">Virtual</th></tr></thead>
+    <tbody>${val.vencidos.map(linha).join('')}${val.aVencer.map(linha).join('')}</tbody></table></div>
+    <p class="muted small" style="margin-bottom:0">Lotes vencidos encontrados fisicamente: avaliar descarte e NF de baixa. Lotes a vencer: priorizar o uso ou avisar o responsável.</p></div>`;
+}
+// lista do que conferir na recontagem (Excel com colunas em branco para anotar)
+function listaRecontagem(inv, rows) {
+  const div = rows.filter(r => !r.ok);
+  const ws = XLSX.utils.json_to_sheet(div.map(r => ({ 'Código': r.codigo, 'Produto': r.nome, 'Lote': r.lote, 'Armazém': r.arm, 'Validade': r.val ? br(r.val) : '',
+    'Unidade': r.un, 'Saldo virtual': r.virtual, 'Contado': r.fisico, 'Diferença': r.dif, 'Recontado': '', 'Conferido por': '', 'Observação': '' })));
+  ws['!cols'] = [{ wch: 16 }, { wch: 34 }, { wch: 20 }, { wch: 9 }, { wch: 11 }, { wch: 8 }, { wch: 13 }, { wch: 11 }, { wch: 11 }, { wch: 12 }, { wch: 16 }, { wch: 30 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Recontagem'); XLSX.writeFile(wb, `Recontagem_${inv.id}.xlsx`);
+}
+// cria um inventário novo só com os itens divergentes, ligado ao original (ex.: INVAM031226-R1)
+async function iniciarRecontagem(inv, rows) {
+  if (!ehAdmin()) return toast('Apenas administradores iniciam recontagens.', true);
+  const div = rows.filter(r => !r.ok);
+  if (!div.length) return toast('Não há itens divergentes para recontar.');
+  if (modoNuvem()) await atualizarDaNuvem();
+  let n = 1; while (invs.some(i => i.id === `${inv.id}-R${n}`)) n++;
+  const id = `${inv.id}-R${n}`, agora = new Date().toISOString();
+  if (!confirm(`Iniciar a recontagem ${id} com os ${div.length} item(ns) divergente(s) de ${inv.id}?\n\nSó esses itens entram na lista. As leituras começam do zero.`)) return;
+  // itens com saldo virtual entram com o saldo do sistema; os encontrados sem saldo entram com saldo 0 para conferir
+  const itens = div.map(r => ({ codigo: r.codigo, nome: r.nome, lote: r.lote, arm: r.arm, saldo: r.temVirtual ? r.virtual : 0, fab: null, val: r.val }));
+  const fora = inv.virtual.itens.filter(v => !inv.virtual.escopo.includes(v.arm));     // referência para sugerir transferências
+  const virtual = { arquivo: inv.virtual.arquivo, importado: agora, filial: inv.virtual.filial, itens: itens.concat(fora), escopo: inv.virtual.escopo, recontagemDe: inv.id };
+  const novo = { id, criado: agora, criadoPor: usuario() || (nuvem.user && nuvem.user.email) || '', status: 'andamento', virtual, leituras: [] };
+  if (!(await invCriar(novo))) return;
+  invSel = novo.id; armLeitura = virtual.escopo[0]; renderInv();
+  toast(`Recontagem ${novo.id} iniciada com ${div.length} item(ns). Use "Lista para recontagem" se quiser conferir também no papel.`);
+}
+// histórico de acuracidade: % de itens corretos por inventário encerrado, geral e por armazém
+const CORES_ARM = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
+let histAcur = null, histAcurChave = '';
+async function prepararHistorico() {
+  const fechados = invs.filter(i => i.status === 'encerrado' && !recDe(i)).sort((a, b) => (a.encerrado || a.criado).localeCompare(b.encerrado || b.criado));
+  const chave = fechados.map(i => i.id).join(',');
+  if (histAcur && chave === histAcurChave) return histAcur;
+  const pts = [];
+  for (const i of fechados) {
+    let r = i.resumo && i.resumo.porArmazem ? i.resumo : null;
+    if (!r) {
+      // inventários encerrados antes desta versão: calcula agora a partir das leituras
+      try {
+        let alvo = i;
+        if (modoNuvem() && (!i.virtual || !i.leituras || !i.leituras.length)) {
+          const v = await nuvem.sb.from('inventarios').select('virtual').eq('id', i.id).single();
+          const ls = await buscarTodas(() => nuvem.sb.from('leituras').select('*').eq('inventario_id', i.id).order('ts').order('id'));
+          if (v.error || !v.data || !v.data.virtual) continue;
+          alvo = { ...i, virtual: v.data.virtual, leituras: ls.map(linhaParaLeitura) };
+        }
+        if (!alvo.virtual) continue;
+        r = resumoAcuracidade(comparar(alvo));
+      } catch (e) { continue; }
+    }
+    pts.push({ id: i.id, data: i.encerrado || i.criado, total: r.total, por: r.porArmazem || {} });
+  }
+  histAcur = pts; histAcurChave = chave;
+  return pts;
+}
+function graficoAcuracidade(pts) {
+  if (!pts.length) return '<p class="muted small" style="margin:0">O gráfico aparece depois do primeiro inventário encerrado.</p>';
+  const arms = [...new Set(pts.flatMap(p => Object.keys(p.por)))].sort();
+  const porArm = arms.map((a, k) => ({ nome: 'Armazém ' + a, cor: CORES_ARM[k % CORES_ARM.length], val: p => p.por[a] ? p.por[a].pOk : null, larg: 2 }));
+  const series = arms.length > 1 ? porArm.concat([{ nome: 'Geral', cor: '#1d2321', val: p => p.total.pOk, larg: 2.5 }]) : porArm;
+  const W = 720, H = 260, m = { l: 56, r: 36, t: 14, b: 44 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const x = k => m.l + (pts.length === 1 ? iw / 2 : k * iw / (pts.length - 1)), y = v => m.t + ih - v / 100 * ih;
+  const grade = [0, 25, 50, 75, 100].map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e9e6" stroke-width="1"/>
+    <text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#66706c">${v}%</text>`).join('');
+  const passo = Math.max(1, Math.ceil(pts.length / 8));
+  const rotulos = pts.map((p, k) => k % passo && k !== pts.length - 1 ? '' : `<text x="${x(k)}" y="${H - m.b + 18}" text-anchor="middle" font-size="11" fill="#66706c">${new Date(p.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}</text>`).join('');
+  const linhas = series.map(s => {
+    const ps = pts.map((p, k) => [k, s.val(p)]).filter(([, v]) => v != null);
+    const caminho = ps.map(([k, v], j) => `${j ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const pontos = ps.map(([k, v]) => `<circle cx="${x(k)}" cy="${y(v)}" r="4.5" fill="${s.cor}" stroke="#fff" stroke-width="2"><title>${esc(s.nome)} · ${esc(pts[k].id)} · ${fmtPct(v)} correto</title></circle>`).join('');
+    return `<path d="${caminho}" fill="none" stroke="${s.cor}" stroke-width="${s.larg}" stroke-linejoin="round" stroke-linecap="round"/>${pontos}`;
+  }).join('');
+  const legenda = series.map(s => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><i style="width:14px;height:3px;border-radius:2px;background:${s.cor};display:inline-block"></i>${esc(s.nome)}</span>`).join('');
+  const tabela = `<details style="margin-top:8px"><summary class="small" style="cursor:pointer">Ver em tabela</summary><div class="tblwrap" style="margin-top:8px"><table class="t"><thead><tr><th>Inventário</th><th>Encerrado em</th>${series.map(s => `<th class="num">${esc(s.nome)}</th>`).join('')}</tr></thead><tbody>
+    ${pts.map(p => `<tr><td>${esc(p.id)}</td><td>${dataHora(p.data)}</td>${series.map(s => `<td class="num">${s.val(p) == null ? '—' : fmtPct(s.val(p))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return `<div class="small" style="margin-bottom:6px;color:var(--ink)">${legenda}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Percentual de itens corretos por inventário" style="width:100%;height:auto;display:block">${grade}${rotulos}${linhas}</svg>${tabela}`;
+}
+async function renderHistoricoAcuracidade() {
+  const box = $('#histAcurBox'); if (!box) return;
+  const pts = await prepararHistorico();
+  if ($('#histAcurBox')) $('#histAcurBox').innerHTML = graficoAcuracidade(pts);
+}
+
 function renderInvFinal(v, inv) {
   pararCamera(); v.dataset.view = '';
   const rows = comparar(inv), s = resumo(rows);
   const tipos = {}; rows.forEach(r => r.sug.forEach(x => tipos[x.tipo] = (tipos[x.tipo] || 0) + 1));
   const vis = filtroFinal === 'div' ? rows.filter(r => !r.ok) : filtroFinal === 'ok' ? rows.filter(r => r.ok) : rows;
-  v.innerHTML = `<div class="card"><h2>Resultado final <small>encerrado em ${dataHora(inv.encerrado)} · armazéns ${inv.virtual.escopo.join(', ')} · ${inv.leituras.length} etiquetas lidas por ${[...new Set(inv.leituras.map(l => l.usuario))].map(esc).join(', ') || '—'}</small></h2>
+  const val = situacaoValidade(rows, inv.encerrado), origem = recDe(inv);
+  const recs = invs.filter(i => recDe(i) === inv.id).sort((a, b) => a.id.localeCompare(b.id));
+  const blocoRec = s.divergentes || recs.length ? `<div class="note noprint" style="margin:0 0 14px">
+      <b>Recontagem dos divergentes.</b> Antes de ajustar o sistema, confira de novo os ${s.divergentes} item(ns) em vermelho.
+      <div class="row" style="margin-top:8px">
+        ${s.divergentes ? `<button class="btn" id="bListaRec">Lista para recontagem (Excel)</button>` : ''}
+        ${s.divergentes && ehAdmin() ? `<button class="btn primary" id="bRecontar">Iniciar recontagem dos divergentes</button>` : ''}
+        ${s.divergentes && !ehAdmin() ? '<span class="small">Um administrador inicia a recontagem; depois ela aparece em "Inventário em andamento".</span>' : ''}
+      </div>
+      ${recs.length ? `<div class="small" style="margin-top:8px">Recontagens: ${recs.map(r => `<button class="btn" data-rec="${esc(r.id)}" style="padding:2px 9px;font-size:12.5px">${esc(r.id)} · ${STATUS[r.status]}</button>`).join(' ')}</div>` : ''}
+    </div>` : '';
+  v.innerHTML = `<div class="card"><h2>${origem ? `Resultado da recontagem de ${esc(origem)}` : 'Resultado final'} <small>encerrado em ${dataHora(inv.encerrado)} · armazéns ${inv.virtual.escopo.join(', ')} · ${inv.leituras.length} etiquetas lidas por ${[...new Set(inv.leituras.map(l => l.usuario))].map(esc).join(', ') || '—'}</small></h2>
     <div class="tiles">
       <div class="tile ok"><div class="v">${fmtPct(s.pOk)}</div><div class="l">estoque correto (${s.corretos} de ${s.total} itens)</div></div>
       <div class="tile bad"><div class="v">${fmtPct(s.pDiv)}</div><div class="l">estoque divergente (${s.divergentes} itens)</div></div>
@@ -1313,6 +1518,7 @@ function renderInvFinal(v, inv) {
       <div class="tile"><div class="v">${fmtPct(s.acurM)}</div><div class="l">acuracidade em metros</div></div>` : ''}
     </div>
     <div class="bar" title="${fmtPct(s.pOk)} correto"><i style="width:${s.pOk}%"></i></div>
+    ${blocoRec}
     ${Object.keys(tipos).length ? `<p class="small" style="margin:0 0 12px"><b>Sugestões de correção:</b> ${Object.entries(tipos).map(([t, q]) => `${esc(t)} (${q} ${q === 1 ? 'item' : 'itens'})`).join(' · ')}</p>` : ''}
     <div class="row noprint" style="margin-bottom:10px">
       <div class="seg" style="margin:0">${[['todos', `Todos (${rows.length})`], ['div', `Divergentes (${s.divergentes})`], ['ok', `Corretos (${s.corretos})`]].map(([k, t]) => `<button data-f="${k}" class="${filtroFinal === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -1321,8 +1527,11 @@ function renderInvFinal(v, inv) {
     </div>
     ${tabelaComparacao(vis, 'final')}
     <p class="muted small" style="margin-bottom:0">As sugestões são automáticas e devem ser conferidas antes de lançar no sistema. "Correto" = diferença menor que 1 grama.</p>
-  </div>`;
+  </div>${htmlValidade(val, inv.encerrado)}`;
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtroFinal = b.dataset.f; renderInv(); });
+  const bl = $('#bListaRec'); if (bl) bl.onclick = () => listaRecontagem(inv, rows);
+  const br2 = $('#bRecontar'); if (br2) br2.onclick = () => iniciarRecontagem(inv, rows);
+  v.querySelectorAll('[data-rec]').forEach(b => b.onclick = async () => { invSel = b.dataset.rec; if (modoNuvem()) await atualizarDaNuvem(); renderInv(); });
   $('#bPrint').onclick = () => window.print();
   $('#bXls').onclick = () => exportarInventario(inv, rows, s);
 }
@@ -1345,6 +1554,10 @@ function exportarInventario(inv, rows, s) {
   const ws2 = XLSX.utils.json_to_sheet(inv.leituras.map(l => ({ 'Etiqueta': l.serial, 'Código': l.codigo, 'Lote': l.lote, 'Armazém': l.arm, 'Quantidade': l.peso, 'Unidade': unidadeLeitura(inv, l),
     'Fabricação': br(l.fab), 'Validade': br(l.val), 'Lido por': l.usuario, 'Lido em': dataHora(l.ts) })));
   XLSX.utils.book_append_sheet(wb, ws2, 'Leituras');
+  const val = situacaoValidade(rows, inv.encerrado);
+  const ws3 = XLSX.utils.json_to_sheet(val.vencidos.concat(val.aVencer).map(r => ({ 'Situação': r.dias < 0 ? `Vencido há ${-r.dias} dia(s)` : `Vence em ${r.dias} dia(s)`,
+    'Código': r.codigo, 'Produto': r.nome, 'Lote': r.lote, 'Armazém': r.arm, 'Validade': br(r.val), 'Unidade': r.un, 'Físico': r.fisico, 'Saldo virtual': r.virtual })));
+  XLSX.utils.book_append_sheet(wb, ws3, 'Validade');
   XLSX.writeFile(wb, `Inventario_${inv.id}.xlsx`);
 }
 
@@ -1369,7 +1582,9 @@ function cfgNuvem() {
 const msgErro = e => {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/fetch|network|Failed to fetch|NetworkError|Load failed/i.test(m)) return 'sem conexão com a internet';
-  if (/JWT|jwt|not authorized|permission denied|42501/i.test(m) || (e && e.code === '42501')) return 'sessão expirada ou sem permissão; entre de novo';
+  if (e && e.code === '42501' && !/row-level security|permission denied/i.test(m)) return m;   // mensagem do próprio banco, ex.: "Apenas administradores encerram inventários."
+  if ((e && e.code === '42501') || /row-level security|permission denied/i.test(m)) return 'sem permissão para esta ação (apenas administradores)';
+  if (/JWT|jwt|not authorized|PGRST30/i.test(m) || (e && /^PGRST30/.test(e.code || ''))) return 'sessão expirada; entre de novo';
   return m;
 };
 // conversões entre o formato do app e as tabelas
@@ -1394,12 +1609,12 @@ async function atualizarDaNuvem() {
   if (!modoNuvem() || !nuvem.user) return;
   try {
     const { data: rows, error } = await nuvem.sb.from('inventarios')
-      .select('id,criado,criado_por,status,encerrado,atualizado,resumo,escopo:virtual->escopo').order('criado', { ascending: false }).limit(300);
+      .select('id,criado,criado_por,status,encerrado,atualizado,resumo,escopo:virtual->escopo,rec_de:virtual->recontagemDe').order('criado', { ascending: false }).limit(300);
     if (error) throw error;
     const antigos = new Map(invs.map(i => [i.id, i]));
     const novos = rows.map(r => {
       const a = antigos.get(r.id);
-      return { id: r.id, criado: r.criado, criadoPor: r.criado_por, status: r.status, encerrado: r.encerrado, atualizado: r.atualizado, resumo: r.resumo,
+      return { id: r.id, recDe: r.rec_de || null, criado: r.criado, criadoPor: r.criado_por, status: r.status, encerrado: r.encerrado, atualizado: r.atualizado, resumo: r.resumo,
         escopo: r.escopo, virtual: a ? a.virtual : undefined, leituras: a ? a.leituras : [], nLeit: a ? a.nLeit : 0, usuarios: a ? a.usuarios : [] };
     });
     // contagem das leituras dos inventários abertos (para a lista)
@@ -1441,7 +1656,11 @@ async function processarFila() {
       else if (it.op === 'del') r = await nuvem.sb.from('leituras').delete().eq('id', it.id);
       if (r && r.error) {
         // dados recusados pelo banco (ex.: inventário excluído): descarta e avisa; falha de rede: tenta de novo depois
-        if (['23503', '23514', '22P02', '22007', '22008'].includes(r.error.code)) { fila.shift(); salvarFila(); toast('Uma leitura foi recusada pelo banco on-line: ' + r.error.message, true); continue; }
+        if (['23503', '23514', '22P02', '22007', '22008', '42501'].includes(r.error.code)) {
+          fila.shift(); salvarFila();
+          toast(r.error.code === '42501' || r.error.code === '23503' ? `A leitura da etiqueta ${it.l ? it.l.serial : ''} foi recusada: o inventário foi encerrado ou excluído, ou você não tem permissão.` : 'Uma leitura foi recusada pelo banco on-line: ' + r.error.message, true);
+          continue;
+        }
         throw r.error;
       }
       fila.shift(); salvarFila();
@@ -1476,14 +1695,20 @@ async function invCriar(inv) {
 async function invAtualizar(inv, campos) {
   const agora = new Date().toISOString();
   if (!modoNuvem()) { inv.atualizado = agora; return true; }
-  const { error } = await nuvem.sb.from('inventarios').update({ ...campos, atualizado: agora }).eq('id', inv.id);
-  if (error) { toast('Não foi possível salvar no banco on-line: ' + msgErro(error) + '.\nVerifique a internet e tente de novo.', true); return false; }
+  const { data, error } = await nuvem.sb.from('inventarios').update({ ...campos, atualizado: agora }).eq('id', inv.id).select('id');
+  if (error) {
+    const m = msgErro(error);
+    toast(error.code === '42501' ? m : 'Não foi possível salvar no banco on-line: ' + m.replace(/\.$/, '') + '.\nVerifique a internet e tente de novo.', true);
+    return false;
+  }
+  if (!data || !data.length) { toast('Não foi possível salvar: sem permissão para alterar este inventário.', true); return false; }
   inv.atualizado = agora; return true;
 }
 async function invExcluir(id) {
   if (!modoNuvem()) { invs = invs.filter(x => x.id !== id); saveInv(); return true; }
-  const { error } = await nuvem.sb.from('inventarios').delete().eq('id', id);
+  const { data, error } = await nuvem.sb.from('inventarios').delete().eq('id', id).select('id');
   if (error) { toast('Não foi possível excluir: ' + msgErro(error), true); return false; }
+  if (!data || !data.length) { toast('Não foi possível excluir: apenas administradores excluem inventários.', true); return false; }
   invs = invs.filter(x => x.id !== id); fila = fila.filter(f => f.inv !== id); salvarFila(); return true;
 }
 // atualização automática da tela (leituras feitas em outros aparelhos)
@@ -1522,7 +1747,10 @@ async function aoEntrar(user) {
   nuvem.user = user; $('#login').hidden = true;
   const nome = (user.user_metadata && (user.user_metadata.nome || user.user_metadata.name)) || (user.email || '').split('@')[0];
   if (!usuario() && nome) setUsuario(nome);
-  renderStatusNuvem();
+  try { await carregarPerfil(); } catch (e) { nuvem.papel = 'leitor'; toast('Não foi possível ler o seu perfil de acesso: ' + msgErro(e), true); }
+  aplicarPapel(); renderStatusNuvem();
+  if (nuvem.v1) toast('O banco on-line ainda está na versão 1. Rode o novo supabase_configuracao.sql no Supabase para levar também o banco de lotes, o histórico de etiquetas e os perfis de acesso.', true);
+  await carregarCadastros(true);
   await atualizarDaNuvem(); processarFila();
   if (abaAtual === 'inventario') renderInv();
   if (abaAtual === 'dados') renderDados();
@@ -1543,7 +1771,9 @@ async function sair() {
   if (fila.length && !confirm(`Há ${fila.length} leitura(s) deste aparelho ainda não enviadas. Se sair agora, elas serão enviadas quando você entrar de novo neste aparelho. Sair mesmo assim?`)) return;
   clearInterval(nuvem.timer);
   try { await nuvem.sb.auth.signOut(); } catch (e) {}
-  nuvem.user = null; invs = []; invSel = null; renderStatusNuvem(); mostrarLogin();
+  nuvem.user = null; nuvem.papel = null; nuvem.etqCarregadas = false; invs = []; invSel = null;
+  if (!nuvem.v1) { base = { itens: [], arquivo: '', atualizado: null }; db = { seq: 0, labels: [] }; }
+  renderStatusNuvem(); mostrarLogin();
 }
 function renderStatusNuvem() {
   const el = $('#nuvemStatus'); if (!el) return;
@@ -1551,13 +1781,23 @@ function renderStatusNuvem() {
   const pend = fila.length;
   const ok = nuvem.online && !pend;
   el.innerHTML = `<span><span class="dot${ok ? '' : ' off'}"></span> ${ok ? 'On-line' : nuvem.online ? 'Enviando…' : 'Sem conexão'}${pend ? ` · ${pend} leitura(s) aguardando envio` : ''}</span>
-    <span>${esc(nuvem.user.email || '')}</span><button type="button" id="btnSair">Sair</button>`;
+    <span>${esc(nuvem.user.email || '')}${nuvem.papel && !nuvem.v1 ? ` <span class="papel">${PAPEIS[nuvem.papel] || nuvem.papel}</span>` : ''}</span><button type="button" id="btnSair">Sair</button>`;
   $('#btnSair').onclick = sair;
 }
 // cartão de configuração (aba Dados e backup)
+// Converte o endereço do repositório (github.com/usuario/repo/...) no endereço do site (https://usuario.github.io/repo/)
+function normalizarSite(u) {
+  let t = String(u || '').trim(); if (!t) return '';
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  const m = t.match(/^https?:\/\/(?:www\.)?github\.com\/([^\/?#]+)\/([^\/?#]+)/i);
+  if (m) return `https://${m[1].toLowerCase()}.github.io/${m[2]}/`;
+  t = t.replace(/^http:\/\//i, 'https://').split('#')[0];
+  if (/\.github\.io\/[^\/?#]+$/i.test(t)) t += '/';
+  return t;
+}
 function linkCelular() {
   const c = nuvem.cfg || cfgNuvem(); if (!c) return '';
-  const site = (c.site || (location.protocol === 'https:' ? location.href.split('#')[0] : '')).trim();
+  const site = normalizarSite(c.site || (location.protocol === 'https:' ? location.href.split('#')[0] : ''));
   if (!/^https:\/\//i.test(site)) return '';
   const cfg = btoa(unescape(encodeURIComponent(JSON.stringify({ u: c.url, k: c.chave }))));
   return site + '#cfg=' + encodeURIComponent(cfg);
@@ -1575,7 +1815,7 @@ function renderNuvemCard() {
       </form>`;
     $('#fNuvem').onsubmit = e => {
       e.preventDefault();
-      const f = e.target, url = f.url.value.trim().replace(/\/+$/, ''), chave = f.chave.value.trim(), site = f.site.value.trim();
+      const f = e.target, url = f.url.value.trim().replace(/\/+$/, ''), chave = f.chave.value.trim(), site = normalizarSite(f.site.value);
       if (!/^https:\/\/[^ ]+$/i.test(url)) return toast('A URL do projeto deve começar com https://', true);
       if (chave.length < 20) return toast('A chave parece incompleta. Copie a chave pública inteira.', true);
       try { localStorage.setItem(K_NUVEM, JSON.stringify({ url, chave, site })); } catch (er) { return toast('Não foi possível salvar a configuração.', true); }
@@ -1589,7 +1829,7 @@ function renderNuvemCard() {
       <div class="qrcel">${link ? qrSvg(link) : ''}</div>
       <div style="flex:1;min-width:220px">
         <b>Abrir no celular</b>
-        ${link ? `<p class="muted small">Aponte a câmera do celular para este QR Code. Ele abre o sistema já com a conexão configurada; depois é só entrar com e-mail e senha.</p>`
+        ${link ? `<p class="muted small">Aponte a câmera do celular para este QR Code. Ele abre o sistema já com a conexão configurada; depois é só entrar com e-mail e senha.</p><p class="small" style="margin:0 0 8px">Endereço que o QR Code abre: <b>${esc(link.split('#')[0])}</b><br><span class="muted">Deve terminar em <b>.github.io/amostras/</b>. Teste abrindo esse endereço no computador: deve aparecer este sistema.</span></p>`
           : `<p class="muted small">Para gerar o QR Code do celular, informe o endereço do sistema publicado (precisa começar com https://).</p>`}
         <form id="fSite" class="row" autocomplete="off"><input name="site" placeholder="https://seu-usuario.github.io/amostras/" value="${esc(c.site || '')}" style="flex:1;min-width:200px"><button class="btn" type="submit">Salvar endereço</button></form>
         ${c.origem === 'aparelho' ? '<p style="margin-top:14px"><button class="btn danger" id="btnDescon">Remover a conexão deste aparelho</button></p>' : ''}
@@ -1597,8 +1837,8 @@ function renderNuvemCard() {
     </div>`;
   $('#fSite').onsubmit = e => {
     e.preventDefault();
-    const site = e.target.site.value.trim();
-    if (site && !/^https:\/\//i.test(site)) return toast('O endereço deve começar com https://', true);
+    const digitado = e.target.site.value.trim(), site = normalizarSite(digitado);
+    if (site && /github\.com/i.test(digitado)) toast(`Esse era o endereço do repositório. Usei o endereço do site: ${site}`);
     nuvem.cfg.site = site;
     if (c.origem === 'aparelho') { try { const g = load(K_NUVEM, {}); g.site = site; localStorage.setItem(K_NUVEM, JSON.stringify(g)); } catch (er) {} }
     renderNuvemCard();
@@ -1628,6 +1868,194 @@ async function iniciarNuvem() {
   if (data && data.session) await aoEntrar(data.session.user); else mostrarLogin();
 }
 
+/* =====================================================================
+   BANCO DE LOTES, ETIQUETAS, PERFIS E REGISTRO NO BANCO ON-LINE (versão 2)
+   ===================================================================== */
+// cadNuvem: lotes e etiquetas ficam no banco on-line (exige o script versão 2 no Supabase).
+// nuvem.v1 = o banco ainda está na versão 1 → lotes e etiquetas continuam no navegador e todos têm acesso total.
+const cadNuvem = () => modoNuvem() && !!nuvem.user && !nuvem.v1;
+const ehAdmin = () => !modoNuvem() || !!nuvem.v1 || nuvem.papel === 'admin';
+const PAPEIS = { admin: 'Administrador', leitor: 'Leitor' };
+const K_MIGR = 'amostras_migrado_v1';
+const tabelaFaltando = e => !!e && (['42P01', 'PGRST205', 'PGRST202', '42883', 'PGRST106'].includes(e.code) || /does not exist|could not find/i.test(e.message || ''));
+const linhaParaLote = r => ({ codigo: r.codigo, nome: r.nome, lote: r.lote, fab: r.fab, val: r.val, origem: r.origem, atualizado: r.atualizado });
+const linhaParaEtiqueta = r => ({ serial: r.serial, numero: r.numero, codigo: r.codigo, nome: r.nome, lote: r.lote, fab: r.fab, val: r.val,
+  peso: Number(r.peso), un: r.un, qr: r.qr, criado: r.criado, criadoPor: r.criado_por });
+const etiquetaParaLinha = l => ({ serial: l.serial, numero: parseInt(String(l.serial).replace(/\D/g, ''), 10), codigo: l.codigo, nome: l.nome, lote: l.lote,
+  fab: l.fab || null, val: l.val || null, peso: l.peso, un: l.un || unidadeDe(l.nome), qr: l.qr || payload(l),
+  criado: l.criado || new Date().toISOString(), criado_por: l.criadoPor || null });
+
+async function carregarPerfil() {
+  const { data, error } = await nuvem.sb.from('perfis').select('papel,nome,email').eq('user_id', nuvem.user.id);
+  if (error) {
+    if (tabelaFaltando(error)) { nuvem.v1 = true; nuvem.papel = 'admin'; return; }
+    throw error;
+  }
+  nuvem.v1 = false;
+  nuvem.papel = (data && data[0] && data[0].papel) || 'leitor';
+}
+// carrega o banco de lotes (inteiro) e as etiquetas (só as novas, a não ser que completo = true)
+let carregandoCad = false;
+async function carregarCadastros(completo = false) {
+  if (!cadNuvem() || carregandoCad) return;
+  carregandoCad = true;
+  try {
+    const ls = await buscarTodas(() => nuvem.sb.from('lotes').select('*').order('codigo').order('lote'));
+    const ult = completo || !nuvem.etqCarregadas ? 0 : db.labels.reduce((m, l) => Math.max(m, l.numero || 0), 0);
+    const es = await buscarTodas(() => nuvem.sb.from('etiquetas').select('*').gt('numero', ult).order('numero'));
+    base = { itens: ls.map(linhaParaLote), arquivo: '', atualizado: ls.reduce((m, r) => (r.atualizado > m ? r.atualizado : m), '') || null };
+    const novas = es.map(linhaParaEtiqueta);
+    db.labels = ult ? db.labels.concat(novas) : novas;
+    db.seq = db.labels.reduce((m, l) => Math.max(m, l.numero || 0), 0);
+    nuvem.etqCarregadas = true;
+    renderBase(); renderPreview();
+    if (abaAtual === 'historico') renderHist();
+    if (abaAtual === 'dados') renderDados();
+  } catch (e) { toast('Não foi possível carregar o banco de lotes e o histórico de etiquetas: ' + msgErro(e), true); }
+  finally { carregandoCad = false; }
+}
+// grava lotes (planilha ou cadastro manual). Devolve quantos eram novos e quantos foram atualizados.
+async function salvarLotes(regs, origem) {
+  let novos = 0, atual = 0;
+  const agora = new Date().toISOString();
+  const linhas = regs.map(it => {
+    const ex = base.itens.find(b => chaveBase(b.codigo, b.lote) === chaveBase(it.codigo, it.lote));
+    ex ? atual++ : novos++;
+    // usa a grafia já gravada (maiúsculas/minúsculas) para atualizar o mesmo registro
+    return { codigo: ex ? ex.codigo : it.codigo, lote: ex ? ex.lote : it.lote, nome: it.nome, fab: it.fab || null, val: it.val || null,
+      origem: it.origem || origem, atualizado: agora };
+  });
+  if (cadNuvem()) {
+    for (let i = 0; i < linhas.length; i += 500) {
+      const { error } = await nuvem.sb.from('lotes').upsert(linhas.slice(i, i + 500), { onConflict: 'codigo,lote' });
+      if (error) throw error;
+    }
+  }
+  linhas.forEach(r => upsertBase(r, r.origem));
+  if (cadNuvem()) base.atualizado = agora; else saveBase();
+  renderBase();
+  return { novos, atual };
+}
+async function salvarEtiquetas(labels, ignorarRepetidas = false) {
+  const linhas = labels.map(etiquetaParaLinha);
+  for (let i = 0; i < linhas.length; i += 500) {
+    const parte = linhas.slice(i, i + 500);
+    const { error } = ignorarRepetidas
+      ? await nuvem.sb.from('etiquetas').upsert(parte, { onConflict: 'serial', ignoreDuplicates: true })
+      : await nuvem.sb.from('etiquetas').insert(parte);
+    if (error) throw error;
+  }
+}
+async function registrarAcao(acao, alvo, detalhe) {
+  if (!cadNuvem()) return;
+  try { await nuvem.sb.rpc('registrar', { p_acao: acao, p_alvo: alvo || null, p_detalhe: detalhe || null }); } catch (e) { console.warn(e); }
+}
+// envia para o banco on-line os lotes e etiquetas guardados num navegador (ou num arquivo de backup)
+async function enviarDadosLocais(oBase, oDb) {
+  const lotes = ((oBase && oBase.itens) || []).filter(b => b.codigo && b.lote && b.nome);
+  const etqs = ((oDb && oDb.labels) || []).filter(l => /^ET\d+$/.test(l.serial || '') && l.codigo && l.lote && l.peso > 0);
+  const noBanco = new Map(db.labels.map(l => [l.serial, l]));
+  const conflitos = etqs.filter(l => noBanco.has(l.serial) && chaveBase(noBanco.get(l.serial).codigo, noBanco.get(l.serial).lote) !== chaveBase(l.codigo, l.lote));
+  if (lotes.length) await salvarLotes(lotes, 'planilha');
+  if (etqs.length) await salvarEtiquetas(etqs.map(l => ({ ...l, nome: l.nome || '' })), true);
+  await registrarAcao('Enviou dados de um navegador', null, { lotes: lotes.length, etiquetas: etqs.length, conflitos: conflitos.length });
+  await carregarCadastros(true);
+  return { lotes: lotes.length, etiquetas: etqs.length, conflitos };
+}
+// telas conforme o perfil
+function aplicarPapel() {
+  const adm = ehAdmin();
+  document.body.classList.toggle('leitor', !adm);
+  if (!adm && invModo === 'novo') invModo = 'andamento';
+}
+// área "enviar dados deste navegador" (aba Dados e backup)
+function renderMigrar() {
+  const box = $('#migrarBox'); if (!box) return;
+  if (!cadNuvem()) { box.innerHTML = ''; return; }
+  const lb = (load(K_BASE, { itens: [] }).itens || []).length, ld = (load(K_DB, { labels: [] }).labels || []).length;
+  if (!lb && !ld) { box.innerHTML = ''; return; }
+  const feito = load(K_MIGR, null);
+  box.innerHTML = `<div class="note" style="margin-top:12px">
+    Este navegador tem <b>${lb} lote(s)</b> e <b>${ld} etiqueta(s)</b> guardados antes de o banco on-line ter lotes e etiquetas.
+    ${feito ? `Já foram enviados em ${dataHora(feito.quando)}. Enviar de novo não duplica nada.` : 'Envie para o banco on-line para não perder o histórico e manter a numeração das etiquetas.'}
+    <div style="margin-top:8px"><button class="btn primary" id="btnMigrar">${feito ? 'Enviar de novo' : 'Enviar para o banco on-line'}</button></div></div>`;
+  $('#btnMigrar').onclick = async () => {
+    const bt = $('#btnMigrar'); bt.disabled = true; bt.textContent = 'Enviando…';
+    try {
+      const r = await enviarDadosLocais(load(K_BASE, { itens: [] }), load(K_DB, { labels: [] }));
+      try { localStorage.setItem(K_MIGR, JSON.stringify({ quando: new Date().toISOString(), lotes: r.lotes, etiquetas: r.etiquetas })); } catch (e) {}
+      toast(`Enviados ao banco on-line: ${r.lotes} lote(s) e ${r.etiquetas} etiqueta(s).` + (r.conflitos.length ? `\nAtenção: ${r.conflitos.length} número(s) de etiqueta já existiam no banco com outro produto/lote e foram mantidos como estavam (${r.conflitos.slice(0, 5).map(l => l.serial).join(', ')}).` : ''), r.conflitos.length > 0);
+    } catch (e) { toast('Não foi possível enviar: ' + msgErro(e), true); }
+    renderDados();
+  };
+}
+// quadro "Usuários e registro de ações" (só administrador)
+const ROT_DET = { armazens: 'armazéns', lida_por: 'lida por', atualizados: 'atualizados', usuarios: 'usuários', conflitos: 'conflitos' };
+const detalheTxt = d => !d ? '' : Object.entries(d).map(([k, v]) => `${ROT_DET[k] || k.replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') : (v && typeof v === 'object') ? JSON.stringify(v) : v}`).join(' · ');
+let registroAtual = [];
+async function renderUsuarios() {
+  const card = $('#cardUsuarios'); if (!card) return;
+  card.hidden = !(cadNuvem() && ehAdmin());
+  if (card.hidden) return;
+  const box = $('#usuariosBox');
+  if (!box.innerHTML) box.innerHTML = '<div class="empty">Carregando…</div>';
+  const [p, r] = await Promise.all([
+    nuvem.sb.from('perfis').select('user_id,email,nome,papel,criado').order('email'),
+    nuvem.sb.from('registro').select('ts,email,acao,alvo,detalhe').order('ts', { ascending: false }).limit(200),
+  ]);
+  if (p.error || r.error) { box.innerHTML = `<p class="note">Não foi possível carregar: ${esc(msgErro(p.error || r.error))}</p>`; return; }
+  registroAtual = r.data || [];
+  box.innerHTML = `<p class="muted small" style="margin-top:0"><b>Administrador</b>: além de tudo o que o leitor faz, inicia, encerra e exclui inventários, inicia recontagens, altera perfis e vê este registro.
+      <b>Leitor</b>: gera etiquetas, atualiza o banco de lotes, importa o saldo virtual, pausa e retoma inventários, lê etiquetas e desfaz as próprias leituras.<br>
+      Para cadastrar uma pessoa: Supabase › <b>Authentication › Users › Add user</b> (marque <b>Auto Confirm User</b>). Ela entra como leitor; mude aqui se precisar.</p>
+    <div class="tblwrap" style="margin-bottom:16px"><table class="t"><thead><tr><th>E-mail</th><th>Perfil</th><th>Cadastrado em</th></tr></thead><tbody>
+    ${p.data.map(u => `<tr data-u="${esc(u.user_id)}"><td>${esc(u.email || '')}${u.user_id === nuvem.user.id ? ' <span class="pill">você</span>' : ''}</td>
+      <td><select ${u.user_id === nuvem.user.id ? 'disabled title="Outro administrador precisa alterar o seu perfil"' : ''}>${Object.entries(PAPEIS).map(([k, t]) => `<option value="${k}" ${u.papel === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td>${dataHora(u.criado)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:14px">Registro de ações (últimas 200)</b>
+      <button class="btn" id="btnExpReg" style="padding:4px 10px;font-size:13px">Exportar Excel</button></div>
+    <div class="tblwrap" style="max-height:50vh"><table class="t"><thead><tr><th>Data e hora</th><th>Quem</th><th>Ação</th><th>Item</th><th>Detalhes</th></tr></thead><tbody>
+    ${registroAtual.map(x => `<tr><td>${dataHora(x.ts)}</td><td>${esc(x.email || '—')}</td><td>${esc(x.acao)}</td><td>${esc(x.alvo || '')}</td><td class="sug">${esc(detalheTxt(x.detalhe))}</td></tr>`).join('')
+      || '<tr><td colspan="5" class="empty">Nenhuma ação registrada ainda.</td></tr>'}
+    </tbody></table></div>`;
+  box.querySelectorAll('tr[data-u] select').forEach(sel => sel.onchange = async () => {
+    const uid = sel.closest('tr').dataset.u, novo = sel.value;
+    const { data, error } = await nuvem.sb.from('perfis').update({ papel: novo }).eq('user_id', uid).select('user_id');
+    if (error || !data || !data.length) toast('Não foi possível alterar o perfil: ' + (error ? msgErro(error) : 'sem permissão'), true);
+    else toast(`Perfil alterado para ${PAPEIS[novo]}. A pessoa vê a mudança ao recarregar o sistema.`);
+    renderUsuarios();
+  });
+  $('#btnExpReg').onclick = () => {
+    const ws = XLSX.utils.json_to_sheet(registroAtual.map(x => ({ 'Data e hora': dataHora(x.ts), 'Quem': x.email || '', 'Ação': x.acao, 'Item': x.alvo || '', 'Detalhes': detalheTxt(x.detalhe) })));
+    ws['!cols'] = [{ wch: 18 }, { wch: 28 }, { wch: 26 }, { wch: 24 }, { wch: 70 }];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Registro'); XLSX.writeFile(wb, `Registro_acoes_${carimbo()}.xlsx`);
+  };
+}
+
+/* ---------- instalar como aplicativo ---------- */
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; renderInstalar(); });
+window.addEventListener('appinstalled', () => { promptInstalar = null; toast('Aplicativo instalado. Procure o ícone "Amostras" na tela inicial.'); renderInstalar(); });
+function renderInstalar() {
+  const box = $('#instalarBox'); if (!box) return;
+  const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (instalado) { box.innerHTML = '<p class="muted small" style="margin:0">Você está usando o aplicativo instalado.</p>'; return; }
+  if (location.protocol !== 'https:') {
+    box.innerHTML = '<p class="muted small" style="margin:0">A instalação funciona no endereço publicado (ex.: <b>https://seu-usuario.github.io/amostras/</b>). Abra esse endereço no celular ou no computador para instalar.</p>'; return;
+  }
+  box.innerHTML = `<p class="muted small" style="margin-top:0">Cria um ícone <b>Amostras</b> na tela inicial: o sistema abre em tela cheia, sem a barra do navegador, e carrega mais rápido.</p>
+    ${promptInstalar ? '<button class="btn primary" id="btnInstalar">Instalar aplicativo</button>'
+      : ios ? '<p class="small" style="margin:0"><b>iPhone/iPad (Safari):</b> toque em <b>Compartilhar</b> (quadrado com seta) › <b>Adicionar à Tela de Início</b>.</p>'
+      : '<p class="small" style="margin:0"><b>Android (Chrome):</b> menu <b>⋮</b> › <b>Instalar aplicativo</b> (ou "Adicionar à tela inicial").<br><b>Computador (Chrome/Edge):</b> ícone de instalar no fim da barra de endereço.</p>'}`;
+  const b = $('#btnInstalar');
+  if (b) b.onclick = async () => { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e) {} promptInstalar = null; renderInstalar(); };
+}
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e)));
+}
+
 /* ---------- botões da barra ---------- */
 $('#bIniciar').onclick = async () => {
   const user = usuario() || (prompt('Seu nome (identifica quem criou o inventário e quem leu cada etiqueta):') || '').trim();
@@ -1642,9 +2070,9 @@ $('#bIniciar').onclick = async () => {
   toast(`Inventário ${inv.id} criado. Agora importe a planilha do saldo virtual.`);
 };
 $('#bPausar').onclick = async () => {
-  const inv = invAtual(); if (!inv) return;
+  let inv = invAtual(); if (!inv) return;
   const novo = inv.status === 'pausado' ? 'andamento' : 'pausado';
-  if (modoNuvem() && novo === 'pausado') await atualizarDaNuvem();
+  if (modoNuvem() && novo === 'pausado') { await atualizarDaNuvem(); inv = invAtual(); if (!inv) return renderInv(); }
   if (!(await invAtualizar(inv, { status: novo }))) return;
   inv.status = novo; saveInv(); renderInv();
 };
@@ -1659,7 +2087,7 @@ $('#bEncerrar').onclick = async () => {
   }
   const rows = comparar(inv), faltam = rows.filter(r => r.sit === 'Não lido').length;
   if (!confirm(`Encerrar o inventário ${inv.id}?\n\n${inv.leituras.length} etiqueta(s) lida(s)` + (faltam ? `; ${faltam} lote(s) do saldo virtual sem nenhuma leitura (serão considerados como falta).` : '.') + '\n\nDepois de encerrado, não será possível fazer novas leituras.')) return;
-  const encerrado = new Date().toISOString(), resumo = { leituras: inv.leituras.length, usuarios: [...new Set(inv.leituras.map(l => l.usuario))] };
+  const encerrado = new Date().toISOString(), resumo = { leituras: inv.leituras.length, usuarios: [...new Set(inv.leituras.map(l => l.usuario))], ...resumoAcuracidade(rows), recontagemDe: recDe(inv) };
   if (!(await invAtualizar(inv, { status: 'encerrado', encerrado, resumo }))) return;
   inv.status = 'encerrado'; inv.encerrado = encerrado; inv.resumo = resumo; filtroFinal = 'todos'; saveInv(); renderInv();
 };
