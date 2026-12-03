@@ -1,0 +1,42 @@
+# Mantém o projeto gratuito do Supabase ativo: acessa o banco a cada 3 dias.
+# (O Supabase pausa projetos gratuitos depois de 7 dias sem uso.)
+# Precisa de dois segredos do repositório (Settings › Secrets and variables › Actions):
+#   SUPABASE_URL  = Project URL (https://xxxx.supabase.co)
+#   SUPABASE_KEY  = chave pública (sb_publishable_… ou anon eyJ…)
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: '17 11 */3 * *'   # a cada 3 dias, às 08:17 de Brasília
+  workflow_dispatch:           # botão "Run workflow" para testar na hora
+
+permissions:
+  actions: write               # para religar esta tarefa (o GitHub desliga tarefas agendadas após 60 dias sem alterações no repositório)
+
+jobs:
+  acessar-banco:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acessar o banco
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Faltam os segredos SUPABASE_URL e SUPABASE_KEY (Settings › Secrets and variables › Actions)."
+            exit 1
+          fi
+          URL="${SUPABASE_URL%/}/rest/v1/rpc/manter_ativo"
+          EXTRA=()
+          case "$SUPABASE_KEY" in eyJ*) EXTRA=(-H "Authorization: Bearer $SUPABASE_KEY") ;; esac
+          CODIGO=$(curl -sS -o resposta.txt -w '%{http_code}' -X POST "$URL" \
+            -H "apikey: $SUPABASE_KEY" "${EXTRA[@]}" -H "Content-Type: application/json" -d '{}')
+          echo "Resposta ($CODIGO): $(cat resposta.txt)"
+          if [ "$CODIGO" != "200" ]; then
+            echo "::error::O banco não respondeu como esperado. Confira os segredos e se o script supabase_configuracao.sql foi executado."
+            exit 1
+          fi
+      - name: Manter esta tarefa ligada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable manter-supabase-ativo.yml --repo "${{ github.repository }}"
